@@ -223,6 +223,17 @@ type (
 	DiscoveryMethod = usecases.DiscoveryMethod
 )
 
+// Recorded DiscoveryMethod constants (consumers: cipher's `ckd check`
+// exit-code rule, its web-source labels, and parity tests; spec 069).
+const (
+	MethodTXT       = usecases.MethodTXT
+	MethodSubdomain = usecases.MethodSubdomain
+	MethodApex      = usecases.MethodApex
+	MethodGlobal    = usecases.MethodGlobal
+	MethodCache     = usecases.MethodCache
+	MethodInstance  = usecases.MethodInstance
+)
+
 // KeyFilters constrains IdentityKeyRepository.List queries. It is a plain
 // struct, not an interface, but IdentityKeyRepository's List method is fixed
 // to this exact core type — any implementation or fake outside this module
