@@ -24,16 +24,6 @@ const (
 
 const txtPrefix = "_mdstn-cipher."
 
-// joinTXTStrings joins the character strings of one TXT record.
-func joinTXTStrings(parts ...string) string {
-	return strings.Join(parts, "")
-}
-
-// parseTXTStrings parses one multi-string TXT record.
-func parseTXTStrings(parts []string) (*TXTPointer, string) {
-	return parseTXTPointer(joinTXTStrings(parts...))
-}
-
 // parseTXTPointer parses one record body. Outcomes:
 //   - "" when a usable ckd1 pointer was parsed;
 //   - no_record when the body is empty or carries no v= key at all (the

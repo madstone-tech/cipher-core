@@ -63,7 +63,7 @@ func TestParseTXTPointerMultiStringJoin(t *testing.T) {
 	// The TXT record arrives as multiple strings that must be joined before
 	// parsing (RFC 7208-style concatenation).
 	batch := []string{"v=ckd1; url=ht", "tps://keys.acme.com"}
-	p, outcome := parseTXTStrings(batch)
+	p, outcome := parseTXTPointer(strings.Join(batch, ""))
 	if outcome != "" {
 		t.Fatalf("joined record rejected: %q", outcome)
 	}

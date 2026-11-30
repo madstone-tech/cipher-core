@@ -222,10 +222,6 @@ func (uc *LookupKey) Refresh(ctx context.Context, req *LookupKeyRequest) (*Refre
 	if err != nil || cached == nil {
 		return nil, fmt.Errorf("refresh: no pinned key for this email — run the lookup first")
 	}
-	keyType := cached.KeyType
-	if keyType == "" {
-		keyType = DefaultCKDKeyType
-	}
 	oldFP := cached.Fingerprint
 
 	result, err := uc.resolver.Resolve(ctx, req.Email)

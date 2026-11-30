@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"net/http"
 	"net/url"
 	"strings"
 	"sync"
@@ -14,7 +13,7 @@ import (
 )
 
 // fmtErrInvalidEmail rejects an address without a usable domain.
-var fmtErrInvalidEmail = errors.New("resolve: the address has no email domain")
+var errInvalidEmail = errors.New("resolve: the address has no email domain")
 
 // Resolver runs the discovery chain (research R1): the domain methods (TXT
 // pointer, discovery subdomain, apex) and the hosted-directory method start
@@ -23,8 +22,6 @@ var fmtErrInvalidEmail = errors.New("resolve: the address has no email domain")
 // It owns no cache.
 type Resolver struct {
 	opts ResolverOptions
-	txt  TXTResolver
-	http *http.Client
 
 	// recordOutcome keeps the original error text of a failed verification
 	// for the global stage. Keyed by method; currently used for global only.
@@ -47,7 +44,7 @@ func (r *Resolver) Resolve(ctx context.Context, email string) (*usecases.Resolve
 	email = normalizeEmail(email)
 	domain := extractDomain(email)
 	if domain == "" {
-		return nil, fmtErrInvalidEmail
+		return nil, errInvalidEmail
 	}
 
 	r.recordOutcome = nil
@@ -60,7 +57,6 @@ func (r *Resolver) Resolve(ctx context.Context, email string) (*usecases.Resolve
 		o.TXT = systemTXTResolver()
 	}
 
-	var domainRuns []*methodRun
 	var globalRun *methodRun
 	var wg sync.WaitGroup
 
@@ -73,19 +69,23 @@ func (r *Resolver) Resolve(ctx context.Context, email string) (*usecases.Resolve
 		asciiOutcome = outcomeSkippedNonASCII
 	}
 
+	var domainRuns []*methodRun
 	if domainEnabled {
+		// Each goroutine writes exactly one slot of a pre-sized slice; the
+		// positions also define the TXT → subdomain → apex priority.
+		domainRuns = []*methodRun{nil, nil, nil}
 		wg.Add(3)
 		go func() {
 			defer wg.Done()
-			domainRuns = append(domainRuns, r.runTXTMethod(ctx, o, email, domain, hosted))
+			domainRuns[0] = r.runTXTMethod(ctx, o, email, domain, hosted)
 		}()
 		go func() {
 			defer wg.Done()
-			domainRuns = append(domainRuns, r.runHostMethod(ctx, o, usecases.MethodSubdomain, "https://mdstn-cipher."+domain, email))
+			domainRuns[1] = r.runHostMethod(ctx, o, usecases.MethodSubdomain, "https://mdstn-cipher."+domain, email)
 		}()
 		go func() {
 			defer wg.Done()
-			domainRuns = append(domainRuns, r.runHostMethod(ctx, o, usecases.MethodApex, "https://"+domain, email))
+			domainRuns[2] = r.runHostMethod(ctx, o, usecases.MethodApex, "https://"+domain, email)
 		}()
 	}
 	// Global stage runs concurrently with the domain stage (R1).
@@ -122,15 +122,14 @@ func (r *Resolver) Resolve(ctx context.Context, email string) (*usecases.Resolve
 		result.Methods = append(result.Methods, globalRun.result)
 	}
 
-	if domainKey != nil && globalRun.key != nil && globalRun.key.Fingerprint != domainKey.Fingerprint {
+	if domainKey != nil && globalRun.key != nil && globalRun.key.Fingerprint != domainKey.Fingerprint &&
 		// A TXT pointer to the hosted directory that answered verified is
 		// the same trust path as the global method: no self-conflict.
-		if !(domainMethod == usecases.MethodTXT && domainVerified) {
-			result.Conflict = &usecases.KeyConflict{
-				DomainMethod:      domainMethod,
-				DomainFingerprint: domainKey.Fingerprint,
-				GlobalFingerprint: globalRun.key.Fingerprint,
-			}
+		(domainMethod != usecases.MethodTXT || !domainVerified) {
+		result.Conflict = &usecases.KeyConflict{
+			DomainMethod:      domainMethod,
+			DomainFingerprint: domainKey.Fingerprint,
+			GlobalFingerprint: globalRun.key.Fingerprint,
 		}
 	}
 
