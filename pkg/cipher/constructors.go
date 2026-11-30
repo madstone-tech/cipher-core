@@ -78,3 +78,16 @@ func NewCKDResolver(opts ResolverOptions) cipherports.CKDResolver {
 // ResolverOptions configures the discovery resolver (alias of the adapter
 // options; the facade consumes it through NewCKDResolver).
 type ResolverOptions = ckd.ResolverOptions
+
+// TestOverrideKDServiceKey installs a test verification key + key id for
+// the hosted-directory signature check. Test-only indirection over the
+// pinned key (same contract as the ckd package's hooks): tests without the
+// production private half can sign fixtures.
+func TestOverrideKDServiceKey(t interface{ Helper() }, pub []byte, keyID string) {
+	ckd.TestOverrideServiceKey(t, pub, keyID)
+}
+
+// TestResetKDServiceKey restores the pinned production verification key.
+func TestResetKDServiceKey(t interface{ Helper() }) {
+	ckd.TestResetServiceKey(t)
+}
