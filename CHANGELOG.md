@@ -1,12 +1,29 @@
 # Changelog
 
-## Unreleased (069)
+## v0.5.0 (2026-11-29)
 
 ### Added
 
-- CKD discovery chain: `_mdstn-cipher.<domain>` TXT pointer, `mdstn-cipher.<domain>` subdomain and apex domain methods, with the same-domain (D1) target rule, per-method source reporting and conflict surfacing.
+- CKD discovery chain (spec 069 US1+US2): concurrent lookup through the
+  `_mdstn-cipher.<domain>` TXT pointer, the `mdstn-cipher.<domain>`
+  discovery subdomain, the apex domain, and the hosted directory, with
+  selection in the order TXT → subdomain → apex.
+- `lookup --refresh` / `--yes`: explicit TOFU pin update with
+  unchanged / changed / not-found reporting (research R14).
+- `pkg/cipher.NewCKDResolver` and `cipherports` aliases
+  (`CKDResolver`, `ResolveResult`, `KeyConflict`, `MethodResult`,
+  `DiscoveryMethod`) for server consumers.
+- `ckd_cache.source`: the cache records the discovery method of the first
+  pin, and lookups report it.
 
-- (the release entry is filled at the v0.5.0 tag, task T038)
+### Changed
+
+- The D1 rule: a TXT pointer target must be the email domain, a subdomain
+  of it, or the hosted directory; other targets are rejected. Redirects are
+  never followed; response bodies are capped at 16 KiB.
+- Discovery answers carry their source; a domain/global fingerprint
+  conflict is surfaced on the CLI, MCP and SDK surfaces.
+- No email appears in any lookup log field (R12).
 
 ## v0.4.2 (2026-11-25)
 
