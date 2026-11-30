@@ -35,10 +35,11 @@ func (r *CKDCacheRepository) migrate() error {
 	}
 	schema := `
 	ALTER TABLE ckd_cache ADD COLUMN key_type TEXT NOT NULL DEFAULT '` + usecases.DefaultCKDKeyType + `';
+	ALTER TABLE ckd_cache ADD COLUMN source TEXT;
 	`
-	// The ALTER is a no-op when the column already exists (fresh table).
+	// The ALTERs are no-ops when the columns already exist (fresh table).
 	if _, err := r.db.Exec(schema); err != nil {
-		if !columnExists(r.db, "ckd_cache", "key_type") {
+		if !columnExists(r.db, "ckd_cache", "key_type") || !columnExists(r.db, "ckd_cache", "source") {
 			return err
 		}
 	}
@@ -74,6 +75,7 @@ func (r *CKDCacheRepository) migrateAddKeyType() error {
 			fingerprint TEXT NOT NULL,
 			first_seen INTEGER NOT NULL,
 			last_seen INTEGER NOT NULL,
+			source TEXT,
 			PRIMARY KEY (email, key_type)
 		);
 		`
@@ -95,6 +97,7 @@ func (r *CKDCacheRepository) migrateAddKeyType() error {
 			fingerprint TEXT NOT NULL,
 			first_seen INTEGER NOT NULL,
 			last_seen INTEGER NOT NULL,
+			source TEXT,
 			PRIMARY KEY (email, key_type)
 		);`,
 		`INSERT INTO ckd_cache_new (email, key_type, public_key, fingerprint, first_seen, last_seen)
@@ -140,11 +143,15 @@ func (r *CKDCacheRepository) Get(ctx context.Context, email, keyType string) (*u
 		keyType = usecases.DefaultCKDKeyType
 	}
 	entry := &usecases.CKDCacheEntry{}
+	var nullSource sql.NullString
 
 	err := r.db.QueryRowContext(ctx, `
-		SELECT email, key_type, public_key, fingerprint, first_seen, last_seen
+		SELECT email, key_type, public_key, fingerprint, first_seen, last_seen, source
 		FROM ckd_cache WHERE email = ? AND key_type = ?
-	`, email, keyType).Scan(&entry.Email, &entry.KeyType, &entry.PublicKey, &entry.Fingerprint, &entry.FirstSeen, &entry.LastSeen)
+	`, email, keyType).Scan(&entry.Email, &entry.KeyType, &entry.PublicKey, &entry.Fingerprint, &entry.FirstSeen, &entry.LastSeen, &nullSource)
+	if nullSource.Valid {
+		entry.Source = usecases.DiscoveryMethod(nullSource.String)
+	}
 
 	if err == sql.ErrNoRows {
 		return nil, fmt.Errorf("not found")
@@ -164,13 +171,14 @@ func (r *CKDCacheRepository) Set(ctx context.Context, entry *usecases.CKDCacheEn
 		keyType = usecases.DefaultCKDKeyType
 	}
 	_, err := r.db.ExecContext(ctx, `
-		INSERT INTO ckd_cache (email, key_type, public_key, fingerprint, first_seen, last_seen)
-		VALUES (?, ?, ?, ?, ?, ?)
+		INSERT INTO ckd_cache (email, key_type, public_key, fingerprint, first_seen, last_seen, source)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(email, key_type) DO UPDATE SET
 			public_key = excluded.public_key,
 			fingerprint = excluded.fingerprint,
-			last_seen = excluded.last_seen
-	`, entry.Email, keyType, entry.PublicKey, entry.Fingerprint, entry.FirstSeen, entry.LastSeen)
+			last_seen = excluded.last_seen,
+			source = excluded.source
+	`, entry.Email, keyType, entry.PublicKey, entry.Fingerprint, entry.FirstSeen, entry.LastSeen, entry.Source)
 	if err != nil {
 		return fmt.Errorf("failed to set cache entry: %w", err)
 	}

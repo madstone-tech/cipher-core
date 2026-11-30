@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (069)
+
+### Added
+
+- CKD discovery chain: `_mdstn-cipher.<domain>` TXT pointer, `mdstn-cipher.<domain>` subdomain and apex domain methods, with the same-domain (D1) target rule, per-method source reporting and conflict surfacing.
+
+- (the release entry is filled at the v0.5.0 tag, task T038)
+
 ## v0.4.2 (2026-11-25)
 
 ### Changed

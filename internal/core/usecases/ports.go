@@ -64,6 +64,10 @@ type CKDCacheEntry struct {
 	Fingerprint string
 	FirstSeen   int64
 	LastSeen    int64
+	// Source is the DiscoveryMethod of the first pin (nullable on the wire;
+	// "" reads as the legacy default). It is display-only metadata and does
+	// not change the cache key.
+	Source DiscoveryMethod
 }
 
 // DefaultCKDKeyType is the key type assumed when a wire response carries no
@@ -214,6 +218,53 @@ type CKDClient interface {
 	LookupKey(ctx context.Context, email string) (*CKDPublicKey, error)
 }
 
+// DiscoveryMethod names where a key came from.
+type DiscoveryMethod string
+
+const (
+	MethodCache     DiscoveryMethod = "cache"
+	MethodInstance  DiscoveryMethod = "instance" // apps (v0.6.0)
+	MethodTXT       DiscoveryMethod = "txt"
+	MethodSubdomain DiscoveryMethod = "subdomain"
+	MethodApex      DiscoveryMethod = "apex"
+	MethodGlobal    DiscoveryMethod = "global"
+)
+
+// CKDResolver runs the network part of the discovery chain. It owns no
+// cache: the cache stage stays in the LookupKey usecase.
+type CKDResolver interface {
+	Resolve(ctx context.Context, email string) (*ResolveResult, error)
+}
+
+// ResolveResult is the resolver's outcome: the chosen key with its source,
+// any conflict between a domain answer and the global answer, and one
+// MethodResult per method that ran (chain order, used by the self-check).
+type ResolveResult struct {
+	Key      *CKDPublicKey // nil when no source has a key
+	Source   DiscoveryMethod
+	Conflict *KeyConflict
+	Methods  []MethodResult
+}
+
+// KeyConflict reports that a domain answer and the global answer disagree
+// on the fingerprint for the same email. The domain answer wins (D3), but
+// the disagreement is always surfaced to the user.
+type KeyConflict struct {
+	DomainMethod      DiscoveryMethod
+	DomainFingerprint string
+	GlobalFingerprint string
+}
+
+// MethodResult records one discovery method's outcome. Target is the URL
+// that was queried; it never contains the email, only its hash.
+type MethodResult struct {
+	Method         DiscoveryMethod
+	Target         string
+	Outcome        string
+	Duration       time.Duration
+	DomainVerified bool
+}
+
 // CKDPublicKey represents a public key from CKD
 type CKDPublicKey struct {
 	Email       string
@@ -221,6 +272,11 @@ type CKDPublicKey struct {
 	Fingerprint string
 	CreatedAt   int64
 	KeyType     string
+	// DomainVerified is set from the hosted directory's signed
+	// domain_verified field (delegation; contracts/keys-mdstn-dev.md). A
+	// domain method reached through the hosted directory counts as a domain
+	// answer only when this is true.
+	DomainVerified bool
 }
 
 // CKDStatusResult reports one fingerprint's published state on the

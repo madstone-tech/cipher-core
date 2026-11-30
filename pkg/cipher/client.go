@@ -118,10 +118,15 @@ func New(cfg Config) (*Client, error) {
 	recoveryRepo := sqlite.NewRecoveryKeyRepository(keyRepo.DB())
 
 	var ckdClient usecases.CKDClient
+	var ckdResolver usecases.CKDResolver
 	if cfg.CKDDirectoryURL != "" {
-		ckdClient = ckd.NewClientWithBaseURL(cfg.CKDDirectoryURL)
+		client := ckd.NewClientWithBaseURL(cfg.CKDDirectoryURL)
+		ckdClient = client
+		ckdResolver = client
 	} else {
-		ckdClient = ckd.NewClient(ckdCache)
+		client := ckd.NewClient(ckdCache)
+		ckdClient = client
+		ckdResolver = client
 	}
 
 	// The default logger already satisfies the internal port, so it is used
@@ -167,7 +172,7 @@ func New(cfg Config) (*Client, error) {
 		prompter, logger,
 	)
 	c.manageUC = usecases.NewManageKeys(keyRepo, logger)
-	c.lookupUC = usecases.NewLookupKey(ckdClient, ckdCache, logger)
+	c.lookupUC = usecases.NewLookupKeyWithResolver(ckdClient, ckdResolver, ckdCache, logger)
 	publisher, pubErr := ckd.NewPublisher(ckd.PublisherConfig{
 		ServerURL:   cfg.PublishServerURL,
 		Token:       cfg.PublishToken,
