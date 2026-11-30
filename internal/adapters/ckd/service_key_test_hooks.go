@@ -47,7 +47,7 @@ func TestResetServiceKey(t interface{ Helper() }) {
 // TestSetMadstoneBaseURL points the client's hosted-directory lookups at a
 // test server (used by tests that need real LookupKey routing).
 func (c *Client) TestSetMadstoneBaseURL(url string) {
-	c.madstoneBaseURL = url
+	c.resolver = NewResolver(ResolverOptions{GlobalBaseURL: url})
 }
 
 // HashEmailForTest exposes hashEmail for fixture covered-content builders.

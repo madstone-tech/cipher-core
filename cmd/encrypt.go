@@ -78,6 +78,7 @@ func (c *EncryptCommand) Execute(ctx context.Context, opts encryptOptions) (err 
 	// Create CKD cache and client
 	ckdCache := sqlite.NewCKDCacheRepository(keyRepo.DB())
 	ckdClient := ckd.NewClient(ckdCache)
+	ckdResolver := ckdClient
 
 	// Create recovery key repository sharing the same DB connection.
 	recoveryRepo := sqlite.NewRecoveryKeyRepository(keyRepo.DB())
@@ -88,7 +89,7 @@ func (c *EncryptCommand) Execute(ctx context.Context, opts encryptOptions) (err 
 	logger := logging.NewSimpleLogger()
 
 	// LookupKey usecase owns the cache-check → network-fetch → cache-write chain
-	lookupKeyUC := usecases.NewLookupKey(ckdClient, ckdCache, logger)
+	lookupKeyUC := usecases.NewLookupKeyWithResolver(ckdClient, ckdResolver, ckdCache, logger)
 
 	// Create usecase
 	kekProvider := crypto.NewArgon2idKEKProvider()

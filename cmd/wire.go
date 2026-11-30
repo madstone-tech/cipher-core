@@ -27,6 +27,7 @@ type CommonAdapters struct {
 	SessionStore cipherports.SessionStore
 	PolicyRepo   cipherports.SharedKeyPolicyRepository
 	CKDClient    cipherports.CKDClient
+	CKDResolver  cipherports.CKDResolver
 	CKDCacheRepo cipherports.CKDCacheRepository
 	Encoder      cipherports.FileEncoder
 	Logger       cipherports.Logger
@@ -56,6 +57,7 @@ func NewCommonAdapters(dbPath string) (*CommonAdapters, error) {
 
 	ckdCache := sqlite.NewCKDCacheRepository(keyRepo.DB())
 	ckdClient := ckd.NewClient(ckdCache)
+	ckdResolver := ckdClient
 
 	logger := logging.NewSimpleLogger()
 
@@ -66,6 +68,7 @@ func NewCommonAdapters(dbPath string) (*CommonAdapters, error) {
 		SessionStore:     sessionStore,
 		PolicyRepo:       policyRepo,
 		CKDClient:        ckdClient,
+		CKDResolver:      ckdResolver,
 		CKDCacheRepo:     ckdCache,
 		Encoder:          crypto.NewFileEncoder(),
 		Logger:           logger,

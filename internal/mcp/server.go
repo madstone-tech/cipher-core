@@ -25,6 +25,7 @@ type Server struct {
 	sessionStore usecases.SessionStore
 	encoder      usecases.FileEncoder
 	ckdClient    usecases.CKDClient
+	ckdResolver  usecases.CKDResolver
 	fileHandler  usecases.FileHandler
 	logger       usecases.Logger
 	dbPath       string // key database: no tool output may replace it
@@ -44,6 +45,7 @@ func NewServer(dbPath string) (*Server, error) {
 	sessionStore := crypto.NewInMemorySessionStore(context.Background())
 	encoder := crypto.NewFileEncoder()
 	ckdClient := ckd.NewClient(ckdCache)
+	ckdResolver := ckd.NewResolver(ckd.ResolverOptions{})
 	fileHandler := cli.NewFileHandler()
 	logger := logging.NewSimpleLogger()
 
@@ -56,6 +58,7 @@ func NewServer(dbPath string) (*Server, error) {
 		sessionStore: sessionStore,
 		encoder:      encoder,
 		ckdClient:    ckdClient,
+		ckdResolver:  ckdResolver,
 		fileHandler:  fileHandler,
 		logger:       logger,
 		dbPath:       dbPath,
@@ -192,7 +195,7 @@ func (s *Server) encryptFile(ctx context.Context, args map[string]interface{}) (
 
 	progress := &noopProgress{}
 	prompter := &noopPrompter{}
-	lookupKeyUC := usecases.NewLookupKey(s.ckdClient, s.ckdCache, s.logger)
+	lookupKeyUC := usecases.NewLookupKeyWithResolver(s.ckdClient, s.ckdResolver, s.ckdCache, s.logger)
 	encryptUC := usecases.NewEncryptFile(s.keyRepo, s.recoveryRepo, s.cryptoEngine, s.kekProvider, s.sessionStore, s.encoder, lookupKeyUC, s.fileHandler, progress, prompter, s.logger).
 		ProtectKeyStore(s.dbPath)
 
@@ -312,7 +315,7 @@ func (s *Server) lookupKey(ctx context.Context, args map[string]interface{}) (in
 		return nil, err
 	}
 
-	lookupUC := usecases.NewLookupKey(s.ckdClient, s.ckdCache, s.logger)
+	lookupUC := usecases.NewLookupKeyWithResolver(s.ckdClient, s.ckdResolver, s.ckdCache, s.logger)
 	resp, err := lookupUC.Execute(ctx, &usecases.LookupKeyRequest{Email: email})
 	if err != nil {
 		// A failed lookup is a tool failure (isError), not a result (T-5).
@@ -322,9 +325,11 @@ func (s *Server) lookupKey(ctx context.Context, args map[string]interface{}) (in
 	source := "network"
 	if resp.FromCache {
 		source = "cache"
+	} else if resp.Source != "" {
+		source = string(resp.Source)
 	}
 
-	return map[string]interface{}{
+	result := map[string]interface{}{
 		"found":             true,
 		"email":             email,
 		"fingerprint":       resp.Fingerprint,
@@ -332,7 +337,15 @@ func (s *Server) lookupKey(ctx context.Context, args map[string]interface{}) (in
 		"public_key_base64": base64.StdEncoding.EncodeToString(resp.PublicKey),
 		"source":            source,
 		"from_cache":        resp.FromCache,
-	}, nil
+	}
+	if resp.Conflict != nil {
+		result["conflict"] = map[string]interface{}{
+			"domain_method":      string(resp.Conflict.DomainMethod),
+			"domain_fingerprint": resp.Conflict.DomainFingerprint,
+			"global_fingerprint": resp.Conflict.GlobalFingerprint,
+		}
+	}
+	return result, nil
 }
 
 func (s *Server) importKey(ctx context.Context, args map[string]interface{}) (interface{}, error) {

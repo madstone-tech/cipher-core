@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/madstone-tech/cipher-core/internal/core/entities"
 )
 
 // LookupKeyRequest contains the email to look up.
@@ -135,6 +137,13 @@ func (uc *LookupKey) resolveAndPin(ctx context.Context, req *LookupKeyRequest) (
 	}
 
 	if result.Source == "" || result.Key == nil {
+		// Any recorded per-method integrity failure surfaces instead of
+		// collapsing into "not found": a failed check is evidence (FR-005).
+		for _, m := range result.Methods {
+			if m.Outcome == "signature_invalid" {
+				return nil, fmt.Errorf("%w: %s method answer failed integrity", entities.ErrKDIntegrity, m.Method)
+			}
+		}
 		return nil, fmt.Errorf("no public key found — ask the recipient to run 'mdstn-cipher keys publish'")
 	}
 

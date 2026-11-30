@@ -2,15 +2,9 @@ package ckd
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
-	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -19,201 +13,105 @@ import (
 	"github.com/madstone-tech/cipher-core/internal/core/usecases"
 )
 
-// Client implements the CKDClient interface
+// Client implements the CKDClient interface as a thin wrapper over the
+// discovery-chain Resolver. The resolver path is authoritative; the legacy
+// two-step lookup (domain → hosted directory) was replaced in 069.
 type Client struct {
-	httpClient      *http.Client
-	cache           usecases.CKDCacheRepository
-	madstoneBaseURL string
+	resolver *Resolver
+	cache    usecases.CKDCacheRepository
 }
 
 // DefaultMadstoneBaseURL is the production hosted directory. Pin here and in
 // docs/ckd-protocol.md; CIPHER_CKD_URL may override it per environment.
 const DefaultMadstoneBaseURL = "https://keys.mdstn.dev"
 
-// NewClient creates a new CKD client
+// NewClient creates a new CKD client backed by the discovery resolver. A nil
+// cache is accepted: the resolver never caches; callers that pass one keep
+// it for the TOFU usecase layer above this adapter.
 func NewClient(cache usecases.CKDCacheRepository) *Client {
-	base := DefaultMadstoneBaseURL
-	// CIPHER_CKD_URL overrides the hosted-directory base for non-production
-	// directories (staging, local mode). Blank = the pinned production URL.
-	if env := os.Getenv("CIPHER_CKD_URL"); env != "" {
-		base = env
-	}
 	return &Client{
-		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
-		},
-		cache:           cache,
-		madstoneBaseURL: base,
+		resolver: NewResolver(ResolverOptions{
+			GlobalBaseURL: globalBaseURLEnv(),
+		}),
+		cache: cache,
 	}
 }
 
-// NewClientWithBaseURL creates a CKD client with a custom base URL (for testing).
-// A nil cache disables TOFU caching.
+// NewClientWithBaseURL creates a CKD client whose hosted-directory lookups
+// go to a custom base URL (testing). A nil cache disables nothing here: the
+// adapter never caches.
 func NewClientWithBaseURL(baseURL string) *Client {
 	return &Client{
-		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
-		},
-		madstoneBaseURL: baseURL,
+		resolver: NewResolver(ResolverOptions{GlobalBaseURL: baseURL}),
 	}
 }
 
-// LookupKeyFromURL performs a CKD lookup against a specific URL (for testing).
-// Unsigned: tests drive the signature path through lookupFromMadstone.
-func (c *Client) LookupKeyFromURL(ctx context.Context, url, email string) (*usecases.CKDPublicKey, error) {
-	return c.fetchKey(ctx, url, email, nil)
+// NewClientWithResolver builds a client over an existing resolver (wiring
+// and tests).
+func NewClientWithResolver(resolver *Resolver) *Client {
+	return &Client{resolver: resolver}
 }
 
-// LookupKey looks up a public key via CKD protocol
+// globalBaseURLEnv resolves the hosted-directory base from the environment.
+func globalBaseURLEnv() string {
+	if env := os.Getenv("CIPHER_CKD_URL"); env != "" {
+		return env
+	}
+	return DefaultMadstoneBaseURL
+}
+
+// Resolve implements the CKDResolver port over the client's chain.
+func (c *Client) Resolve(ctx context.Context, email string) (*usecases.ResolveResult, error) {
+	return c.resolver.Resolve(ctx, email)
+}
+
+// LookupKey looks up a public key via the discovery chain and caches the
+// result (TOFU write; the read-side cache belongs to the usecase layer).
+// Integrity failures (tampered or unsigned hosted-directory responses,
+// unknown service key id) surface instead of collapsing into "not found": a
+// failed check is evidence, not absence.
 func (c *Client) LookupKey(ctx context.Context, email string) (*usecases.CKDPublicKey, error) {
-	email = strings.ToLower(strings.TrimSpace(email))
-
-	// 1. Check local cache first (TOFU). A nil cache skips the cache stages.
-	if c.cache != nil {
-		if cached, err := c.cache.Get(ctx, email, ""); err == nil {
-			keyType := cached.KeyType
-			if keyType == "" {
-				keyType = usecases.DefaultCKDKeyType
-			}
-			return &usecases.CKDPublicKey{
-				Email:       cached.Email,
-				PublicKey:   cached.PublicKey,
-				Fingerprint: cached.Fingerprint,
-				CreatedAt:   cached.FirstSeen,
-				KeyType:     keyType,
-			}, nil
-		}
-	}
-
-	// 2. Try domain CKD lookup
-	domain := extractDomain(email)
-	if domain != "" {
-		if key, err := c.lookupFromDomain(ctx, email, domain); err == nil {
-			// Cache the result
-			c.cacheKey(ctx, email, key)
-			return key, nil
-		}
-	}
-
-	// 3. Try Madstone hosted directory. Integrity failures (tampered or
-	// unsigned responses, unknown service key id) surface instead of collapsing
-	// into "not found": a failed check is evidence, not absence (US3 acc. 2).
-	key, err := c.lookupFromMadstone(ctx, email)
-	if err == nil {
-		c.cacheKey(ctx, email, key)
-		return key, nil
-	}
-	if errors.Is(err, entities.ErrKDIntegrity) {
+	result, err := c.resolver.Resolve(ctx, email)
+	if err != nil {
 		return nil, err
 	}
-
-	// 4. Not found
+	if result.Key != nil {
+		if c.cache != nil {
+			c.cacheKey(ctx, email, result.Key)
+		}
+		return result.Key, nil
+	}
+	// Record any global-stage integrity failure as evidence, preserving the
+	// original verification message (unknown key id, missing headers, …).
+	if c.resolver.recordOutcome != nil {
+		if orig, ok := c.resolver.recordOutcome[usecases.MethodGlobal]; ok {
+			return nil, fmt.Errorf("%w: %s", entities.ErrKDIntegrity, orig.Error())
+		}
+	}
 	return nil, fmt.Errorf("no public key found for %s - ask them to run 'mdstn-cipher keys publish'", email)
 }
 
-// lookupFromDomain queries the domain's CKD endpoint
-func (c *Client) lookupFromDomain(ctx context.Context, email, domain string) (*usecases.CKDPublicKey, error) {
-	hash := hashEmail(email)
-	url := fmt.Sprintf("https://%s/.well-known/mdstn-cipher/%s", domain, hash)
-
-	return c.fetchKey(ctx, url, email, nil) // domain lookups unsigned (contract C3)
+// LookupKeyFromURL performs a CKD lookup against a specific URL (testing).
+// It runs a one-off fetch through the shared domain fetch path.
+func (c *Client) LookupKeyFromURL(ctx context.Context, url, email string) (*usecases.CKDPublicKey, error) {
+	client := newDomainClient(10 * time.Second)
+	key, _, err := fetchDomainKey(ctx, client, strings.TrimSuffix(url, keySuffixOf(url)), email, nil)
+	return key, err
 }
 
-// lookupFromMadstone queries the Madstone hosted directory. Responses are
-// signature-verified before acceptance (FR-005): the madstone-only signing
-// scheme applies here, while domain lookups run unsigned per contract C3.
-func (c *Client) lookupFromMadstone(ctx context.Context, email string) (*usecases.CKDPublicKey, error) {
-	hash := hashEmail(email)
-	url := fmt.Sprintf("%s/.well-known/mdstn-cipher/%s", c.madstoneBaseURL, hash)
-
-	return c.fetchKey(ctx, url, email, &signatureCheck{emailHash: hash})
+// keySuffixOf returns the well-known path suffix of a URL ("" for bare base
+// URLs); LookupKeyFromURL receives full target URLs in tests, so the fetch
+// base is derived by stripping it.
+func keySuffixOf(url string) string {
+	idx := strings.Index(url, "/.well-known/mdstn-cipher/")
+	if idx < 0 {
+		return ""
+	}
+	return url[idx:]
 }
 
-// signatureCheck carries the signed-response verification inputs for a fetch.
-// A nil check disables verification (domain lookups, tests).
-type signatureCheck struct {
-	emailHash string // covered content = emailHash + "\n" + body
-}
-
-// fetchKey performs the HTTP request and parses the response. When sig is
-// non-nil the response must carry a valid X-Mdstn-Kd-Signature before any
-// decode or cache write happens (FR-005).
-func (c *Client) fetchKey(ctx context.Context, url, email string, sig *signatureCheck) (*usecases.CKDPublicKey, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close() //nolint:errcheck // best-effort: read-only close
-
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("key not found")
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("CKD lookup failed: HTTP %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	// Integrity gate (FR-005): verify before decode; nothing from a failed
-	// response is used or cached.
-	if sig != nil {
-		if err := verifyKDResponse(sig.emailHash, body, resp.Header.Get(HeaderSignature), resp.Header.Get(HeaderKeyID)); err != nil {
-			return nil, err
-		}
-	}
-
-	var result struct {
-		Email       string `json:"email"`
-		PublicKey   string `json:"public_key"` // base64
-		Fingerprint string `json:"fingerprint"`
-		CreatedAt   int64  `json:"created_at"`
-		KeyType     string `json:"key_type"`
-	}
-
-	if err := json.Unmarshal(body, &result); err != nil {
-		return nil, fmt.Errorf("invalid CKD response: %w", err)
-	}
-
-	// key_type handling (FR-007): absent ⇒ default; unknown ⇒ surfaced, and
-	// the response is rejected before any cache write.
-	keyType := result.KeyType
-	if keyType == "" {
-		keyType = usecases.DefaultCKDKeyType
-	}
-	if keyType != usecases.DefaultCKDKeyType {
-		return nil, fmt.Errorf("%w: response declares unsupported key type %q (supported: %q)", entities.ErrKDIntegrity, keyType, usecases.DefaultCKDKeyType)
-	}
-
-	// Decode base64 public key — the CKD response carries a base64-encoded key,
-	// NOT the raw ASCII bytes of the base64 string.
-	pubKey, err := base64.StdEncoding.DecodeString(result.PublicKey)
-	if err != nil {
-		return nil, fmt.Errorf("invalid base64 public key from CKD: %w", err)
-	}
-
-	return &usecases.CKDPublicKey{
-		Email:       email,
-		PublicKey:   pubKey,
-		Fingerprint: result.Fingerprint,
-		CreatedAt:   result.CreatedAt,
-		KeyType:     keyType,
-	}, nil
-}
-
-// cacheKey stores a key in the local cache
+// cacheKey stores a key in the local cache.
 func (c *Client) cacheKey(ctx context.Context, email string, key *usecases.CKDPublicKey) {
-	if c.cache == nil {
-		return
-	}
 	now := time.Now().Unix()
 	entry := &usecases.CKDCacheEntry{
 		Email:       email,
@@ -230,18 +128,5 @@ func (c *Client) cacheKey(ctx context.Context, email string, key *usecases.CKDPu
 	}
 }
 
-// hashEmail creates SHA-256 hash of lowercase email
-func hashEmail(email string) string {
-	email = strings.ToLower(strings.TrimSpace(email))
-	hash := sha256.Sum256([]byte(email))
-	return hex.EncodeToString(hash[:])
-}
-
-// extractDomain extracts domain from email address
-func extractDomain(email string) string {
-	parts := strings.Split(email, "@")
-	if len(parts) != 2 {
-		return ""
-	}
-	return parts[1]
-}
+// ErrNoKey is returned when no discovery method has an answer.
+var ErrNoKey = errors.New("no public key found")

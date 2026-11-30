@@ -148,15 +148,95 @@ registry fallback**, and **trust-on-first-use**.
 
 ### Lookup resolution order (for `alice@acme.com`)
 
-1. **Local TOFU cache** — fast, offline, pinned. If present and fresh, use it (flag on change).
-   This is what makes encryption to known contacts survive any directory outage.
-2. **Domain-authoritative** — resolve `acme.com` → fetch its
-   `/.well-known/mdstn-cipher/{hash}`. Acme's own self-hosted Cipher is authoritative for
-   `@acme.com` addresses.
-3. **Global CKD fallback (Madstone-run directory)** — only if the domain runs no Cipher / has no WKD record
-   (individuals on the hosted service, or domains that opted into the global registry).
-4. **Pin** the result via TOFU; **surface conflicts** between sources rather than silently
-   choosing.
+The cache stays first; on a miss the discovery chain queries the three
+domain methods **and** the hosted directory at the same time.
+
+1. **Local TOFU cache** — fast, offline, pinned. If present, use it. The
+   cache is never replaced by a network answer (see "Pinned keys and
+   refresh" below).
+2. In parallel, on a cache miss:
+   - **TXT pointer** — TXT record `_mdstn-cipher.acme.com`
+     `v=ckd1; url=https://keys.acme.com`. Exactly **one** `v=ckd1` record:
+     zero means "no pointer"; two or more means ignore all. The target host
+     must be the email domain, a subdomain of it, or the hosted directory
+     (`keys.mdstn.dev`, override with `CIPHER_CKD_URL`). Any other host is
+     **rejected**. A pointer to the hosted directory counts as a domain
+     answer only when the response carries the signed `domain_verified: true`
+     (see delegation below); otherwise it falls back to the global answer.
+   - **Discovery subdomain** — `https://mdstn-cipher.acme.com/.well-known/mdstn-cipher/{hash}`
+     with a valid certificate for that host.
+   - **Apex path** — `https://acme.com/.well-known/mdstn-cipher/{hash}`
+     (a reverse-proxy rule on the main website).
+   - **Hosted directory** — `https://keys.mdstn.dev/.well-known/mdstn-cipher/{hash}`,
+     signature-verified.
+3. **Select** the first valid answer in the order TXT → subdomain → apex.
+   When no domain method answers, use the hosted-directory answer.
+4. **Conflicts (D3):** when a domain answer and the hosted-directory answer
+   disagree on the fingerprint, the domain answer wins and the client prints
+   a warning (`the domain key and the hosted-directory key differ`). The
+   CLI and MCP report `"source"` with each answer, and the conflict object
+   carries both fingerprints.
+5. **Redirects are never followed**: a 3xx is recorded as `redirect_refused`.
+   Response bodies are capped at 16 KiB, and the response `email` must equal
+   the requested one.
+
+**Privacy note.** The chain queries the hosted directory at the same time as
+the domain methods (this is what makes conflict detection possible). Every
+lookup therefore sends the unsalted email hash to `keys.mdstn.dev`. Unsalted
+hashes of common emails can be reversed with a dictionary. This is a
+deliberate trade-off, accepted in spec 069 (research R1), and limited by the
+hosted directory's existing no-enumeration and rate controls.
+
+**Non-ASCII domains.** The domain methods run only for ASCII domains (LDH
+labels, `xn--` punycode allowed). For any other domain they are skipped and
+recorded as `skipped_non_ascii`; the hosted directory still serves the key.
+
+### Setup for organizations
+
+- **TXT pointer** (recommended): publish
+  `_mdstn-cipher.acme.com. 3600 IN TXT "v=ckd1; url=https://keys.acme.com"`
+  and serve the `/.well-known/mdstn-cipher/{hash}` path on that host with a
+  valid certificate.
+- **Discovery subdomain**: add `mdstn-cipher.acme.com` with valid TLS
+  (CNAME to your Cipher instance) — no TXT record needed.
+- **Apex path**: serve the `/.well-known/` path through your main website's
+  reverse proxy.
+- **Delegation** (no infrastructure): verify the domain on
+  `keys.mdstn.dev` (see "Domain delegation" below) and point the TXT record
+  at `https://keys.mdstn.dev`.
+
+### The same-domain rule (D1) and conflicts (rule details)
+
+A TXT pointer may name only a host the email domain controls (or the
+verified hosted directory). This keeps a DNS-only attacker — one who can
+spoof or inject DNS answers but holds no TLS certificate, and cannot sign
+hosted-directory responses — from steering lookups to their own server.
+
+### Pinned keys and refresh (`lookup --refresh`)
+
+The first key seen for an email is pinned (TOFU). Later lookups serve the
+pin and never replace it with a network answer. To update a pin:
+
+```bash
+mdstn-cipher lookup alice@acme.com --refresh        # report + prompt
+mdstn-cipher lookup alice@acme.com --refresh --yes  # accept without prompt
+```
+
+- **unchanged**: the pinned key matches the chain answer; the pin's
+  last-seen time is touched.
+- **changed**: the old and new fingerprints are shown, then the client asks
+  `Replace the pinned key? [y/N]`. Nothing is written until you accept.
+- **not found**: no source answered; the pin is kept.
+
+### Domain delegation to the hosted directory
+
+An organization with no infrastructure can verify its domain on
+`keys.mdstn.dev` (a TXT-domain-ownership check) and publish its users' keys
+there. The hosted-directory response then carries the signed field
+`"domain_verified": true` for that email's domain, and a TXT pointer to
+`https://keys.mdstn.dev` resolves those keys as a **domain** source instead
+of a global one. Without the verification the same pointer still works, but
+the keys stay a global answer with no domain precedence.
 
 ### Publish model
 

@@ -272,6 +272,11 @@ type CKDPublicKey struct {
 	Fingerprint string
 	CreatedAt   int64
 	KeyType     string
+	// DomainVerified is set from the hosted directory's signed
+	// domain_verified field (delegation; contracts/keys-mdstn-dev.md). A
+	// domain method reached through the hosted directory counts as a domain
+	// answer only when this is true.
+	DomainVerified bool
 }
 
 // CKDStatusResult reports one fingerprint's published state on the

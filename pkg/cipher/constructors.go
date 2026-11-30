@@ -3,6 +3,7 @@ package cipher
 import (
 	"context"
 
+	"github.com/madstone-tech/cipher-core/internal/adapters/ckd"
 	"github.com/madstone-tech/cipher-core/internal/adapters/crypto"
 	"github.com/madstone-tech/cipher-core/internal/adapters/logging"
 	mcpserver "github.com/madstone-tech/cipher-core/internal/mcp"
@@ -66,3 +67,14 @@ func NewMCPServerViaSDK(dbPath string) (MCPServer, error) { return NewMCPServer(
 
 // NewFileEncoder returns the .mdstn format codec (EncodeHeader family).
 func NewFileEncoder() cipherports.FileEncoder { return crypto.NewFileEncoder() }
+
+// NewCKDResolver returns a cache-free discovery resolver for server
+// consumers (cipher's web lookup and the `cipher-app ckd check` self-check;
+// spec 069 US1/US3). The zero options are production-ready.
+func NewCKDResolver(opts ResolverOptions) cipherports.CKDResolver {
+	return ckd.NewResolver(opts)
+}
+
+// ResolverOptions configures the discovery resolver (alias of the adapter
+// options; the facade consumes it through NewCKDResolver).
+type ResolverOptions = ckd.ResolverOptions
