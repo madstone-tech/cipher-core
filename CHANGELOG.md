@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.5.1 (2026-11-29)
+
+### Added
+
+- `cipherports`: `CKDPublicKey` alias and the `DiscoveryMethod` constants
+  (`MethodTXT`, `MethodSubdomain`, `MethodApex`, `MethodGlobal`,
+  `MethodCache`, `MethodInstance`) for consumers that read discovery
+  results (cipher spec 069 US3).
+- `pkg/cipher.TestOverrideKDServiceKey` / `TestResetKDServiceKey`: the
+  hosted-directory signature-check test hook, exposed for cross-module
+  integration tests.
+- `Client.Resolve`: the adapter client satisfies the `CKDResolver` port
+  directly.
+
 ## v0.5.0 (2026-11-29)
 
 ### Added
