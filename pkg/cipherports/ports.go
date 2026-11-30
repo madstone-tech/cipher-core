@@ -207,6 +207,20 @@ type (
 	FileEncoder = usecases.FileEncoder
 	// CKDClient performs Cipher Key Discovery lookups.
 	CKDClient = usecases.CKDClient
+
+	// Justifying consumer: cipher's ResolveRecipient usecase and the
+	// `cipher-app ckd check` command construct the resolver through
+	// NewCKDResolver and read its result types (spec 069, US1/US3).
+	// CKDResolver runs the network part of the discovery chain (no cache).
+	CKDResolver = usecases.CKDResolver
+	// ResolveResult is the resolver's outcome.
+	ResolveResult = usecases.ResolveResult
+	// KeyConflict reports a domain/global fingerprint disagreement.
+	KeyConflict = usecases.KeyConflict
+	// MethodResult records one discovery method's outcome.
+	MethodResult = usecases.MethodResult
+	// DiscoveryMethod names where a key came from.
+	DiscoveryMethod = usecases.DiscoveryMethod
 )
 
 // KeyFilters constrains IdentityKeyRepository.List queries. It is a plain
@@ -229,6 +243,9 @@ var (
 	NewCreateKey = usecases.NewCreateKey
 	// NewLookupKey constructs LookupKey.
 	NewLookupKey = usecases.NewLookupKey
+	// NewLookupKeyWithResolver constructs LookupKey with the discovery
+	// chain wired (consumer: cipher's web lookup; spec 069).
+	NewLookupKeyWithResolver = usecases.NewLookupKeyWithResolver
 	// NewPublishKey constructs PublishKey.
 	NewPublishKey = usecases.NewPublishKey
 	// NewStoreWrappedKey constructs StoreWrappedKey.
