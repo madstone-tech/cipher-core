@@ -215,6 +215,8 @@ type (
 	CKDResolver = usecases.CKDResolver
 	// ResolveResult is the resolver's outcome.
 	ResolveResult = usecases.ResolveResult
+	// CKDPublicKey is a discovered public key (part of ResolveResult).
+	CKDPublicKey = usecases.CKDPublicKey
 	// KeyConflict reports a domain/global fingerprint disagreement.
 	KeyConflict = usecases.KeyConflict
 	// MethodResult records one discovery method's outcome.
