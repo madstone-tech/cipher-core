@@ -32,7 +32,7 @@ Single Go module at repository root: `cmd/`, `internal/`, `docs/`, `internal/tes
 **Purpose**: Pin the wire fixture and establish error-class plumbing before any story work.
 
 - [X] T001 Copy the byte-exact wire fixture from
-  `../ckd-server/test/contract/fixtures/lookup.json` to
+  the directory service's `test/contract/fixtures/lookup.json` to
   `internal/testdata/ckd/lookup.json` (byte-for-byte, never hand-edited per AGENTS.md
   fixture discipline; also copy `publish.json` to `internal/testdata/ckd/publish.json`
   for the conflict-matrix test data). Fixture hash for the email is
@@ -298,7 +298,7 @@ US5 (drift test) → polish. Each story ships value without breaking earlier one
   tests, conflict matrix, exit codes 2/5/6. T019 PR-description record: apply
   this note verbatim in the implement commit/PR description (T019 sink).
 - Never hand-edit `internal/testdata/ckd/*.json` — regenerate by copying from
-  ckd-server fixtures only.
+  the private directory-service repository's fixtures only.
 - `fetchKey` is edited by T012 (US3) then T014 (US4): land in that order.
 - Token, key material, and derived values must never reach logs or stdout (FR-012;
   errcheck check-blank applies to every new error return).

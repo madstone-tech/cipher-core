@@ -41,11 +41,15 @@ CKD is exercised through these endpoints:
 
 | Operation | Endpoint | Auth | Notes |
 |-----------|----------|------|-------|
-| Publish | `POST /api/v1/ckd/publish` | session | Publishes the caller's key under their account email |
-| Unpublish | `DELETE /api/v1/ckd/unpublish` | session | Removes the caller's directory entry |
-| Status | `GET /api/v1/ckd/status?fingerprint=…` | session / API key | Is this key published? |
+| Publish | `POST /api/v1/ckd/publish` | session / Bearer `kd_token` | Publishes the caller's key under their account email |
+| Unpublish | `DELETE /api/v1/ckd/unpublish` | session / Bearer `kd_token` | Removes the caller's directory entry |
+| Status | `GET /api/v1/ckd/status?fingerprint=…` | session / Bearer `kd_token` | Is this key published? |
 | Lookup (authenticated) | `GET /api/v1/ckd/lookup/{email}` | session / API key | Audit-logged; **free, never gated** |
 | Public discovery | `GET /.well-known/mdstn-cipher/{hash}` | **public** | Unauthenticated discovery by `email_hash` |
+
+On the hosted directory (`keys.mdstn.dev`), publish, unpublish and status
+authenticate with a directory token sent as `Authorization: Bearer <kd_token>`;
+self-hosted instances keep their session/API-key auth.
 
 **Lookup is always free** on every surface (CLI `lookup`, MCP `lookup_key`, API, and web) and is
 never subject to plan gating.
@@ -71,6 +75,19 @@ Publish returns `{"status":"published","email":"…","email_hash":"…"}`; unpub
 > and the TOFU cache keys on `(email_hash, key_type)`, so the directory can be extracted into a
 > shared identity-discovery service without a breaking schema change. Honor `key_type` in any
 > client that consumes these responses.
+
+As a client sees it, a public lookup works like this:
+
+- `200` returns the object above. `key_type` is optional in the body (`"x25519"`
+  today); a client defaults an absent field to `x25519`, honors a known declared
+  type, and treats an unknown type as an integrity failure rather than caching it.
+- `404` means "no key published for this hash". The body carries no oracle: hit and
+  miss are indistinguishable beyond the status, with uniform timing.
+- `429` means the caller is rate limited and `5xx` means the directory is
+  unavailable. Neither is a negative answer, so the client must not cache them as
+  "not found".
+- The client rejects a response whose returned `email` does not equal the requested
+  address, caps the body at 16 KiB, and never follows redirects.
 
 ### DNS / self-hosting setup for the `.well-known` endpoint
 
@@ -116,8 +133,8 @@ unsigned — clients verify signatures only on hosted-directory results.
   verify the signature before using or caching a hosted-directory lookup
   result; compare the key id with a constant-time comparison; a missing
   header, a failed verification, or an unrecognized key id is surfaced as an
-  integrity failure — never silently accepted and never cached. A changed key
-  id is surfaced to the user (key-rotation signal).
+  integrity failure (exit 6) — never silently accepted and never cached. A
+  changed key id is surfaced to the user (key-rotation signal).
 - **Key rotation** (server side): publish the new public half and key id in
   this document, then bump the id; clients surface the id change rather than
   auto-trusting it.
@@ -133,6 +150,64 @@ unsigned — clients verify signatures only on hosted-directory results.
   `409 {"error":"current_fingerprint_required","current_fingerprint":"…"}` —
   the CLI surfaces the returned fingerprint so the rotation can be rebuilt;
   it never retries automatically.
+
+### Errors and exit codes
+
+The CLI maps directory failures to the exit codes in
+[docs/cli.md](cli.md): `401`/`403` are authentication failures (exit 2),
+rotation conflicts are exit 5, and response-signature/key-id failures are
+integrity failures (exit 6). `429` and network failures stay generic errors
+(exit 1). The most specific class wins.
+
+---
+
+## Publishing to the hosted directory (as a client sees it)
+
+### Getting a token: email verification
+
+The hosted directory has no accounts. A user proves control of an email address
+once, and receives a directory token (`kd_token`) that licenses publishing for
+that address:
+
+1. The user opens `https://keys.mdstn.dev`, enters the email, and completes the
+   anti-abuse challenge. The directory emails a single-use link (10-minute TTL).
+2. Opening the link confirms the address and shows the token once. It is stored
+   only hashed by the directory, so it cannot be shown again; a lost token means
+   re-verifying.
+3. The CLI reads the token from `--kd-token` or the `KD_TOKEN` environment
+   variable (the flag wins) and sends it as a Bearer header. The client never
+   stores or logs it.
+
+Re-verification is only needed to re-bind an address whose published key is gone.
+
+### Rotation and proof of possession
+
+A binding is **pinned** on first publish. After that, the token alone cannot
+replace the key:
+
+- A publish with the token and the current `fingerprint` plus a
+  proof-of-possession (PoP) artifact rotates the binding.
+- A token-only publish against a pinned binding is rejected with
+  `409 {"error":"current_fingerprint_required","current_fingerprint":"…"}`.
+  The CLI prints the returned fingerprint so the user can build the proof. This
+  is the conflict class, **exit 5**. The CLI never retries automatically.
+- For v1 the PoP artifact is `poc: {"type":"fingerprint_token"}`: the current
+  fingerprint plus the current `kd_token` as a second factor. (X25519 keys
+  cannot sign a rotation challenge.)
+- Unpublish leaves a tombstone. Inside the 30-day tombstone window, re-publishing
+  needs the token plus the tombstone fingerprint and PoP; after it, a token-only
+  publish starts a fresh binding. A stolen token alone therefore cannot re-bind
+  an address.
+
+### Abuse controls a client can observe
+
+- **No enumeration.** Lookup input is the hash only, there is no bulk export, and
+  the directory never answers differently for "hash exists, email differs". Hit
+  and miss take the same path and timing.
+- **Rate limits.** Public lookup is limited per IP (30/minute, burst 10). Publish,
+  unpublish and status are limited per token (60/minute). Verification start is
+  challenge-gated and limited per IP (5/hour), with disposable email domains
+  refused. A limited client sees `429`.
 
 ---
 

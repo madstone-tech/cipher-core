@@ -11,8 +11,8 @@ import (
 
 // The hosted directory's response signing key, pinned per FR-006 (v1 ships it
 // as build-time constants; per-profile pin storage joins when the service
-// announces a second key id). Source: ckd-server docs/ckd-service-key.md,
-// key id kd-2026-11.
+// announces a second key id). Source: the hosted key directory's
+// service-key documentation, key id kd-2026-11.
 const (
 	// KDServiceKeyID is the pinned signature key id (X-Mdstn-Kd-Keyid).
 	KDServiceKeyID = "kd-2026-11"
