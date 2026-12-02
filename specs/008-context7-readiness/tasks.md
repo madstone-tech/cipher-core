@@ -321,6 +321,7 @@ SC-001–SC-007). Needs Phases 3–7.
 - [ ] T038 MANUAL: from the Context7 dashboard, copy the team public key and the API key. Add the repository secret `CONTEXT7_API_KEY` in GitHub → Settings → Secrets and variables → Actions.
 - [X] T039 Add `"url": "https://context7.com/madstone-tech/cipher-core"` and `"public_key": "<team public key, maxLength 100>"` to `context7.json` (the schema says `public_key` depends on `url`). Re-run the T011 validation, commit as "chore(context7): claim library ownership", and push to `main` through the normal PR flow.
 - [ ] T040 MANUAL: dispatch `context7-refresh` from the Actions tab and confirm a 2xx response in the log.
+  - Attempted 2026-12-02 (run 46807288945): the request reached Context7 with the secret and library name, and the API answered 400 `{"error":"too-early","message":"Minimum 10 days required between updates"}` because the library was submitted the same day. Re-dispatch on or after 2026-12-12 for the 2xx.
 - [ ] T041 Run the quickstart §D checks with the Context7 MCP tools:
   - ranks from `resolve-library-id` for "Madstone Cipher Core", "cipher-core" and "madstone-tech/cipher-core";
   - snippet count and benchmark score;
