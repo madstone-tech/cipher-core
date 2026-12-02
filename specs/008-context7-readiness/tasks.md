@@ -31,8 +31,8 @@ dependencies. Start it immediately, because the release (Phase 8) cannot be tagg
 
 **Purpose**: branch and baseline.
 
-- [ ] T001 Create and switch to branch `008-context7-readiness` from `main`, and commit `specs/008-context7-readiness/` and `.specify/feature.json` as "docs(spec): 008 context7 readiness spec, plan, tasks"
-- [ ] T002 Record the baseline: run `task ci`, `task verify-facade` and `task verify-sdk`, and confirm all pass on the branch before any change. Save `go doc -all ./pkg/cipher > /tmp/facade-before.txt` and `go doc -all ./pkg/cipherports > /tmp/ports-before.txt` for the FR-021 check in T033
+- [X] T001 Create and switch to branch `008-context7-readiness` from `main`, and commit `specs/008-context7-readiness/` and `.specify/feature.json` as "docs(spec): 008 context7 readiness spec, plan, tasks"
+- [X] T002 Record the baseline: run `task ci`, `task verify-facade` and `task verify-sdk`, and confirm all pass on the branch before any change. Save `go doc -all ./pkg/cipher > /tmp/facade-before.txt` and `go doc -all ./pkg/cipherports > /tmp/ports-before.txt` for the FR-021 check in T033
 
 ---
 
@@ -59,7 +59,7 @@ a docs test enforces this.
 
 ### Tests for User Story 1 (write first, confirm failure)
 
-- [ ] T003 [US1] Write `TestDocsExamples` in `pkg/cipher/docs_examples_test.go` (package `cipher_test`, standard library only: `go/parser`, `go/ast`, `go/token`, `os`, `regexp`, `strings`), following the `example` rules in `contracts/docs-markers.md`:
+- [X] T003 [US1] Write `TestDocsExamples` in `pkg/cipher/docs_examples_test.go` (package `cipher_test`, standard library only: `go/parser`, `go/ast`, `go/token`, `os`, `regexp`, `strings`), following the `example` rules in `contracts/docs-markers.md`:
   - read `../../docs/sdk-guide.md`;
   - for each ```` ```go ```` block, require a preceding `<!-- example: <Name> -->` marker;
   - parse every `*_test.go` in the package dir and find `func <Name>()`;
@@ -73,7 +73,7 @@ a docs test enforces this.
 
 ### Implementation for User Story 1
 
-- [ ] T004 [P] [US1] Add SDK example functions in `pkg/cipher/example_sdk_test.go` (package `cipher_test`). Use only the public facade (research R3), never `internal/...`, and handle every error with `log.Fatal`. Add `// Output:` only where the example is deterministic and offline.
+- [X] T004 [P] [US1] Add SDK example functions in `pkg/cipher/example_sdk_test.go` (package `cipher_test`). Use only the public facade (research R3), never `internal/...`, and handle every error with `log.Fatal`. Add `// Output:` only where the example is deterministic and offline.
   - `ExampleNewLocal`: local client with a temp DB path; Output.
   - `ExampleNew`: `cipher.New(cipher.Config{DBPath: cipher.InMemory})`; Output.
   - `ExampleClient_EncryptStream`: keyless encrypt to a raw public key.
@@ -85,11 +85,11 @@ a docs test enforces this.
   - `ExampleClient_CreateKey`: create + `ListKeys` + `ExportKey`. Output: alias and key count.
   - `ExampleClient_RecoverFromMnemonic`: recovery from the 24-word phrase returned at creation. Output: the same fingerprint.
   - `Example_errorClasses`: wrong password → `errors.Is(err, cipher.ErrWrongPassword)`; a flipped byte → `ErrHeaderAuthFailed`; another key → `ErrNotARecipient`. Output: three lines, one per class. Check `CreateKey`'s `KeyResult` fields with `go doc ./pkg/cipher KeyResult` before writing.
-- [ ] T005 [P] [US1] Add network-bound examples in `pkg/cipher/example_directory_test.go` (package `cipher_test`). They are compile-only, with **no** `// Output:`, so `go test` never contacts `keys.mdstn.dev`.
+- [X] T005 [P] [US1] Add network-bound examples in `pkg/cipher/example_directory_test.go` (package `cipher_test`). They are compile-only, with **no** `// Output:`, so `go test` never contacts `keys.mdstn.dev`.
   - `ExampleClient_LookupKey`: `cipher.New(cipher.Config{})` + `LookupKey(ctx, "alice@example.com")`, then encrypt to the returned key.
   - `ExampleNewCKDResolver`: `cipher.NewCKDResolver(cipher.ResolverOptions{})` and one resolve call. Check the `cipherports.CKDResolver` method set with `go doc ./pkg/cipherports CKDResolver` first.
   - `ExampleTestOverrideKDServiceKey`: the snippet region holds a `func TestDirectoryFixture(t *testing.T) { cipher.TestOverrideKDServiceKey(t, pub, "test-key-1"); defer cipher.TestResetKDServiceKey(t); ... }` shape, assigned to `_` inside the example so it compiles. Wrapper lines stay outside the `// snippet:` markers.
-- [ ] T006 [US1] Write `docs/sdk-guide.md`. Sections in this order, each an `##` heading naming one task, at least one prose sentence before each code block (FR-009), and every ```` ```go ```` block preceded by `<!-- example: <Name> -->` and pasted from T004/T005:
+- [X] T006 [US1] Write `docs/sdk-guide.md`. Sections in this order, each an `##` heading naming one task, at least one prose sentence before each code block (FR-009), and every ```` ```go ```` block preceded by `<!-- example: <Name> -->` and pasted from T004/T005:
   1. Install and import (`go get`, public packages only; a text block, not a `go` block);
   2. Local client vs configured client;
   3. Encrypt to a public key without a key database;
@@ -100,14 +100,14 @@ a docs test enforces this.
   8. Test your directory integration (service key override).
 
   End with links to `docs/cli.md`, `docs/mcp.md`, `docs/format-spec.md` and `docs/ckd-protocol.md`.
-- [ ] T007 [US1] Run `go test ./pkg/cipher/ -run 'Example|TestDocsExamples' -count=1 -v` and confirm it passes. Then show the guard works: change one identifier in a `docs/sdk-guide.md` snippet, confirm `TestDocsExamples` fails and names the line, and revert.
-- [ ] T008 [US1] Update `README.md` for FR-012 and FR-013:
+- [X] T007 [US1] Run `go test ./pkg/cipher/ -run 'Example|TestDocsExamples' -count=1 -v` and confirm it passes. Then show the guard works: change one identifier in a `docs/sdk-guide.md` snippet, confirm `TestDocsExamples` fails and names the line, and revert.
+- [X] T008 [US1] Update `README.md` for FR-012 and FR-013:
   - replace the "What lives here" table with a "Packages" section that lists `pkg/cipher` and `pkg/cipherports` first, then the internal layers as "architecture (not importable)";
   - in "Using as a Go module", add one complete encrypt/decrypt example: copy the body of `ExampleClient_DecryptStream`, wrapped in `func main()` with imports;
   - add a "Documentation" section linking `docs/sdk-guide.md`, `docs/cli.md` and `docs/mcp.md`, with the line "This repository is the canonical documentation; docs.mdstn.dev/cipher mirrors it." (FR-016).
 
   Links to `docs/cli.md` and `docs/mcp.md` are dangling until US3. That is acceptable inside the feature branch.
-- [ ] T009 [US1] Run `task verify-facade` and `task lint` (gofumpt, golangci-lint) and confirm zero warnings in the new `_test.go` files.
+- [X] T009 [US1] Run `task verify-facade` and `task lint` (gofumpt, golangci-lint) and confirm zero warnings in the new `_test.go` files.
 
 **Checkpoint**: US1 is complete. SDK docs exist and are guarded, and the README has a real example.
 
@@ -122,7 +122,7 @@ exclusions and agent rules from `contracts/context7-config.md`.
 `https://context7.com/schema/context7.json`. Every API name in `rules` exists in `go doc ./pkg/cipher`.
 The rank checks (SC-001) run in Phase 8.
 
-- [ ] T010 [US2] Create `context7.json` at the repo root, exactly as in `contracts/context7-config.md`:
+- [X] T010 [US2] Create `context7.json` at the repo root, exactly as in `contracts/context7-config.md`:
   - `$schema`, and `projectTitle` `"Madstone Cipher Core"`;
   - a `description` starting "Madstone Cipher" that contains `github.com/madstone-tech/cipher-core`;
   - `excludeFolders` `["specs", ".specify", ".omp", ".github", "internal", "tests", "scripts", "cmd"]`;
@@ -130,8 +130,8 @@ The rank checks (SC-001) run in Phase 8.
   - the 9 `rules`, each "minLength 1, maxLength 255", "maxItems 50";
   - `"previousVersions": []`;
   - **no** `folders`, no `branch`, and no `url`/`public_key` yet (added in T043).
-- [ ] T011 [US2] Validate `context7.json`: run `npx --yes ajv-cli@5 validate -s <(curl -s https://context7.com/schema/context7.json) -d context7.json --spec=draft7` (or any draft-07 validator, without adding a repo dependency), then run the quickstart §B `jq` checks: title, no `folders`, no `/` in `excludeFiles`, every rule at most 255 characters. Record the validator command and its output in the PR description.
-- [ ] T012 [US2] Cross-check the rules against the code: for each identifier in `context7.json` `rules` (`cipher.New`, `cipher.Config`, `DBPath`, `cipher.InMemory`, `Client.EncryptStream`, `Client.DecryptStream`, `Recipients`, `RecipientEmail`, `Passphrase`, `ErrHeaderAuthFailed`, `ErrNotARecipient`, `ErrWrongPassword`, `Client.LookupKey`, `cipher.NewCKDResolver`, `cipher.ResolverOptions`, `--password-file`, `--key-passphrase-file`), confirm it exists with `go doc` or `mdstn-cipher <cmd> --help`. Confirm the exit-code rule matches the constants in `cmd/exit.go`.
+- [X] T011 [US2] Validate `context7.json`: run `npx --yes ajv-cli@5 validate -s <(curl -s https://context7.com/schema/context7.json) -d context7.json --spec=draft7` (or any draft-07 validator, without adding a repo dependency), then run the quickstart §B `jq` checks: title, no `folders`, no `/` in `excludeFiles`, every rule at most 255 characters. Record the validator command and its output in the PR description.
+- [X] T012 [US2] Cross-check the rules against the code: for each identifier in `context7.json` `rules` (`cipher.New`, `cipher.Config`, `DBPath`, `cipher.InMemory`, `Client.EncryptStream`, `Client.DecryptStream`, `Recipients`, `RecipientEmail`, `Passphrase`, `ErrHeaderAuthFailed`, `ErrNotARecipient`, `ErrWrongPassword`, `Client.LookupKey`, `cipher.NewCKDResolver`, `cipher.ResolverOptions`, `--password-file`, `--key-passphrase-file`), confirm it exists with `go doc` or `mdstn-cipher <cmd> --help`. Confirm the exit-code rule matches the constants in `cmd/exit.go`.
 
 **Checkpoint**: US1 and US2 together are the minimum that is worth submitting.
 
@@ -148,7 +148,7 @@ tool table is checked against the registered tools.
 
 ### Tests for User Story 3 (write first, confirm failure)
 
-- [ ] T013 [P] [US3] Write `TestDocsCLI` in `cmd/docs_cli_test.go`, following the `cli` rules in `contracts/docs-markers.md`. Reuse `cipherBinary(t)` from `cmd/clibinary_test.go`, so the test skips under `-short`.
+- [X] T013 [P] [US3] Write `TestDocsCLI` in `cmd/docs_cli_test.go`, following the `cli` rules in `contracts/docs-markers.md`. Reuse `cipherBinary(t)` from `cmd/clibinary_test.go`, so the test skips under `-short`.
   - Parse `../docs/cli.md` for `<!-- cli: exit=N [json-keys=a,b] [setup=x] -->` and `<!-- cli: norun exit=N covered-by=TestName -->` markers.
   - For runnable blocks:
     - run only the first `$ ` line;
@@ -160,7 +160,7 @@ tool table is checked against the registered tools.
   - Assert exit codes 2, 3 and 4 each appear in at least one runnable block.
 
   Confirm it FAILS (no doc yet).
-- [ ] T014 [P] [US3] Add the CLI fixtures to `cmd/docs_cli_test.go` as a `setupFixture(t, home, name)` helper. Fixtures (contract names):
+- [X] T014 [P] [US3] Add the CLI fixtures to `cmd/docs_cli_test.go` as a `setupFixture(t, home, name)` helper. Fixtures (contract names):
   - `key`: create a default key through the binary non-interactively with `MDSTN_KEY_PASSPHRASE`, and write `key-pass.txt`;
   - `file`: `report.pdf` holding fixed bytes;
   - `enc-self`;
@@ -176,7 +176,7 @@ tool table is checked against the registered tools.
   - how `--password-file` is used for `enc-pw` (`mdstn-cipher encrypt --help`).
 
   Record the confirmed flag names in a comment at the top of `setupFixture`.
-- [ ] T015 [P] [US3] Write `TestDocsTools` in `internal/mcp/docs_tools_test.go`, following the `mcp-tools` rules:
+- [X] T015 [P] [US3] Write `TestDocsTools` in `internal/mcp/docs_tools_test.go`, following the `mcp-tools` rules:
   - parse `../../docs/mcp.md`, find the table after `<!-- mcp-tools -->`, and read the tool names (column 1) and required inputs (column 2, backticked, comma-separated);
   - get the registered tools from the server's tool list in `internal/mcp/server.go` (use the existing constructor the other `internal/mcp` tests use);
   - assert the name sets are equal, and that each tool's required set equals its input schema `required` (today: `encrypt_file`→`file_path`, `decrypt_file`→`file_path`, `export_key`→`key_id`, `lookup_key`→`email`, `import_key`→`public_key`; `list_keys` and `get_status`→none).
@@ -185,7 +185,7 @@ tool table is checked against the registered tools.
 
 ### Implementation for User Story 3
 
-- [ ] T016 [US3] Write `docs/cli.md`:
+- [X] T016 [US3] Write `docs/cli.md`:
   - **Install**: release binaries, `go install`, and the GHCR image `ghcr.io/madstone-tech/mdstn-cipher-core`.
   - **Non-interactive use**: `--password-file`, `--key-passphrase-file` (path or `-` for stdin, one trailing newline removed), `MDSTN_KEY_PASSPHRASE`, `KD_TOKEN`, `CIPHER_SERVER_URL`, and the global `--json` flag. Say never to pass secrets as arguments.
   - **Exit codes** table: 0 ok, 1 error, 2 tamper/auth (also directory 401/403), 3 not a recipient, 4 wrong password, 5 directory conflict, 6 directory integrity. Most specific class wins.
@@ -193,8 +193,8 @@ tool table is checked against the registered tools.
   - Show exit 2 (`setup=tampered`), exit 3 (`setup=enc-other`) and exit 4 (`setup=enc-pw` with a wrong password file).
   - Mark `lookup` blocks `norun covered-by=TestLookup_JSONIncludesSource`.
   - Take each flag name from `mdstn-cipher <cmd> --help`, not from memory.
-- [ ] T017 [US3] Run `go test ./cmd/ -run TestDocsCLI -count=1 -v` until it passes. Fix the **doc** when the binary disagrees; never change CLI behaviour (FR-021). Then show the guard works by changing one `exit=` value, confirming the failure, and reverting.
-- [ ] T018 [P] [US3] Write `docs/mcp.md`:
+- [X] T017 [US3] Run `go test ./cmd/ -run TestDocsCLI -count=1 -v` until it passes. Fix the **doc** when the binary disagrees; never change CLI behaviour (FR-021). Then show the guard works by changing one `exit=` value, confirming the failure, and reverting.
+- [X] T018 [P] [US3] Write `docs/mcp.md`:
   - **What it is**: stdio JSON-RPC 2.0, one message per line, protocol versions 2025-06-18 and 2024-11-05, logs on stderr.
   - **Start**: `mdstn-cipher mcp`.
   - **Client configuration**: a JSON `mcpServers` example with `"command": "mdstn-cipher", "args": ["mcp"]`, and a note on `--db` if the root command has a DB path flag (check `cmd/root.go`).
@@ -202,7 +202,7 @@ tool table is checked against the registered tools.
   - **Security**: no key create or delete over MCP, because the recovery phrase must stay out of transcripts and a prompt injection must not be able to delete keys; `encrypt_file` and `decrypt_file` never replace files.
 
   Take the tool descriptions from `internal/mcp/server.go`.
-- [ ] T019 [US3] Run `go test ./internal/mcp/ -run TestDocsTools -count=1 -v` until it passes. Then show the guard works by deleting one table row, confirming the failure, and restoring it.
+- [X] T019 [US3] Run `go test ./internal/mcp/ -run TestDocsTools -count=1 -v` until it passes. Then show the guard works by deleting one table row, confirming the failure, and restoring it.
 
 **Checkpoint**: US3 is complete. All three guides exist, and the README links (T008) now resolve.
 
@@ -227,7 +227,7 @@ passes, and fails when a mention is added back. `docs/prd-keys-mdstn-dev.md` is 
 
 ### Tests for User Story 4 (write first, confirm failure)
 
-- [ ] T020 [US4] Add a `public-hygiene` task to `Taskfile.yml`:
+- [X] T020 [US4] Add a `public-hygiene` task to `Taskfile.yml`:
   - `desc: "Fail if a public file names a private repository (constitution: Security and Platform Constraints)"`;
   - command: `if git grep -nI -e 'ckd''-server'; then echo "ERROR: private repository reference in public files (above)"; exit 1; fi; echo "public files clean"`;
     - `git grep` covers every tracked file and has no `specs/` exemption.
@@ -240,7 +240,7 @@ passes, and fails when a mention is added back. `docs/prd-keys-mdstn-dev.md` is 
 
 ### Implementation for User Story 4
 
-- [ ] T021 [US4] Move consumer-facing content from `docs/prd-keys-mdstn-dev.md` into `docs/ckd-protocol.md` (FR-015). Read both files fully first, and add only what `ckd-protocol.md` lacks:
+- [X] T021 [US4] Move consumer-facing content from `docs/prd-keys-mdstn-dev.md` into `docs/ckd-protocol.md` (FR-015). Read both files fully first, and add only what `ckd-protocol.md` lacks:
   - public lookup behaviour and response shape as a client sees it;
   - publish with token, how a user gets a token, and email verification as seen from the CLI;
   - rotation and the proof-of-possession requirement, plus the conflict response (exit 5);
@@ -248,22 +248,22 @@ passes, and fails when a mention is added back. `docs/prd-keys-mdstn-dev.md` is 
   - client-visible abuse controls (rate limiting, no enumeration).
 
   Do **not** carry over: infrastructure choices (Lambda, DynamoDB, regions), the email provider, the private repo name, owner or status lines, or build decisions. Add a short "Errors and exit codes" subsection that links `docs/cli.md`.
-- [ ] T022 [US4] Delete `docs/prd-keys-mdstn-dev.md` with `git rm`. Then check no file links to it: `rg -n 'prd-keys-mdstn-dev' --hidden -g '!.git' -g '!specs/**'` must be empty. Fix any README or docs links found.
-- [ ] T023 [P] [US4] Rewrite two code comments so neither names the private repository. Change comments only, no code (FR-021):
+- [X] T022 [US4] Delete `docs/prd-keys-mdstn-dev.md` with `git rm`. Then check no file links to it: `rg -n 'prd-keys-mdstn-dev' --hidden -g '!.git' -g '!specs/**'` must be empty. Fix any README or docs links found.
+- [X] T023 [P] [US4] Rewrite two code comments so neither names the private repository. Change comments only, no code (FR-021):
   - `internal/adapters/ckd/service_key.go:14`: cite "the hosted key directory's service-key documentation";
   - `internal/adapters/ckd/client_signature_test.go:24`: say the fixture is "byte-identical to the directory service's published fixture".
-- [ ] T024 [P] [US4] Scrub the private repository name from `specs/007-ckd-hosted-directory/`: `spec.md`, `plan.md`, `data-model.md`, `research.md`, `quickstart.md`, `tasks.md` and `contracts/ckd-wire.md`. Find each hit with `git grep -nI -e 'ckd''-server' -- specs/`.
+- [X] T024 [P] [US4] Scrub the private repository name from `specs/007-ckd-hosted-directory/`: `spec.md`, `plan.md`, `data-model.md`, `research.md`, `quickstart.md`, `tasks.md` and `contracts/ckd-wire.md`. Find each hit with `git grep -nI -e 'ckd''-server' -- specs/`.
   - Replace the bare name or `madstone-tech/<name>` with "the private directory-service repository".
   - Rewrite paths such as `<name>/docs/x.md` as "the directory service's `docs/x.md`".
   - Keep the meaning of each sentence. Do not otherwise edit historical specs.
-- [ ] T025 [US4] Run `task public-hygiene`; it must pass. Show the gate works: run `printf 'ckd%s\n' -server >> README.md` (the shell writes the joined name into the file), confirm the gate fails, then revert with `git checkout README.md`. Then run `go test ./internal/adapters/ckd/ -count=1` to confirm the comment edits broke nothing.
-- [ ] T026 [US4] Check the would-be indexed set against the **contract** exclusion lists in `contracts/context7-config.md`, not the `context7.json` file, so US4 does not depend on US2:
+- [X] T025 [US4] Run `task public-hygiene`; it must pass. Show the gate works: run `printf 'ckd%s\n' -server >> README.md` (the shell writes the joined name into the file), confirm the gate fails, then revert with `git checkout README.md`. Then run `go test ./internal/adapters/ckd/ -count=1` to confirm the comment edits broke nothing.
+- [X] T026 [US4] Check the would-be indexed set against the **contract** exclusion lists in `contracts/context7-config.md`, not the `context7.json` file, so US4 does not depend on US2:
   - list `git ls-files '*.md' '*.mdx' '*.txt' '*.rst'`;
   - drop paths under the contract's `excludeFolders` (`specs`, `.specify`, `.omp`, `.github`, `internal`, `tests`, `scripts`, `cmd`) and files named in its `excludeFiles` (`AGENTS.md`, `CHANGELOG.md`, `SECURITY.md`);
   - confirm the rest is exactly `README.md` and `docs/{sdk-guide,cli,mcp,ckd-protocol,format-spec}.md` (SC-005).
 
   If a stray consumer-irrelevant file appears, add its name to `excludeFiles` in the contract (names only). T010 then picks it up, or, if T010 is already done, update `context7.json` to match. T034 re-runs this check against the real `context7.json`.
-- [ ] T027 [US4] Update `AGENTS.md` (contributor guidance; the constitution requires it to stay consistent):
+- [X] T027 [US4] Update `AGENTS.md` (contributor guidance; the constitution requires it to stay consistent):
   - add `task public-hygiene` to the listed quality gates;
   - add "SDK, CLI and MCP guides in `docs/` are test-guarded: update the `Example*` function, CLI marker or MCP tool table together with the doc";
   - add "never name private repositories in public files, `specs/` included";
@@ -284,7 +284,7 @@ passes, and fails when a mention is added back. `docs/prd-keys-mdstn-dev.md` is 
 **Independent Test**: `actionlint` (if available) or a YAML parse passes. A manual dispatch without
 the secret succeeds with a notice. The README "Releasing" section lists the Context7 steps.
 
-- [ ] T028 [P] [US5] Create `.github/workflows/context7-refresh.yml` per `contracts/refresh-workflow.md`:
+- [X] T028 [P] [US5] Create `.github/workflows/context7-refresh.yml` per `contracts/refresh-workflow.md`:
   - `on: push: tags: ['v*']` and `workflow_dispatch`;
   - `permissions: {}`;
   - one job on `ubuntu-latest` with one step that passes the secret through `env: CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}`;
@@ -292,8 +292,8 @@ the secret succeeds with a notice. The README "Releasing" section lists the Cont
   - otherwise run `curl --fail-with-body -sS -X POST https://context7.com/api/v1/refresh -H "Content-Type: application/json" -H "Authorization: Bearer ${CONTEXT7_API_KEY}" -d '{"libraryName": "/madstone-tech/cipher-core"}'`.
 
   Keep `libraryName` a literal, never `${{ github.repository }}`, and never use `-v`. The workflow must not be referenced by or gate `release.yml`.
-- [ ] T029 [US5] Check the workflow: run `actionlint .github/workflows/context7-refresh.yml` if it is installed. Otherwise run `python3 -c "import yaml,sys;yaml.safe_load(open(sys.argv[1]))" .github/workflows/context7-refresh.yml`. Confirm with `rg -n 'context7' .github/workflows/release.yml` (expect no match) that `release.yml` is unchanged and independent.
-- [ ] T030 [US5] Extend the README "Releasing" section with a numbered "After tagging" checklist (data-model §5):
+- [X] T029 [US5] Check the workflow: run `actionlint .github/workflows/context7-refresh.yml` if it is installed. Otherwise run `python3 -c "import yaml,sys;yaml.safe_load(open(sys.argv[1]))" .github/workflows/context7-refresh.yml`. Confirm with `rg -n 'context7' .github/workflows/release.yml` (expect no match) that `release.yml` is unchanged and independent.
+- [X] T030 [US5] Extend the README "Releasing" section with a numbered "After tagging" checklist (data-model §5):
   1. confirm the `context7-refresh` run for the tag succeeded, or dispatch it from the Actions tab;
   2. when a minor line is superseded, add its last tag as `{ "tag": "vX.Y.Z" }` to `previousVersions` in `context7.json`, never earlier than v0.5.1 (FR-004);
   3. spot-check one SDK question on Context7 against the new tag.
@@ -307,15 +307,15 @@ the secret succeeds with a notice. The README "Releasing" section lists the Cont
 **Purpose**: ship v0.5.2, get indexed, claim the library, and record evidence (FR-017–FR-019,
 SC-001–SC-007). Needs Phases 3–7.
 
-- [ ] T031 Add a `## [0.5.2]` entry to `CHANGELOG.md`, matching the existing entry style:
+- [X] T031 Add a `## [0.5.2]` entry to `CHANGELOG.md`, matching the existing entry style:
   - Added: SDK, CLI and MCP guides, the `context7.json`, the Context7 refresh workflow, and the `public-hygiene` CI gate;
   - Changed: README package overview and examples; CKD protocol doc gains client-facing directory behaviour;
   - Removed: the internal key-directory PRD from `docs/`;
   - note "No public API changes."
-- [ ] T032 Run the full local gates from quickstart §A: `task ci` (now including `public-hygiene`), `task verify-facade`, `task verify-sdk`, `go test ./... -count=1` (not `-short`, so the CLI docs test runs). All must pass with zero warnings.
-- [ ] T033 Check FR-021: run `go doc -all ./pkg/cipher | diff /tmp/facade-before.txt -` and `go doc -all ./pkg/cipherports | diff /tmp/ports-before.txt -`. Both must be empty.
-- [ ] T034 Run the quickstart §B content checks. Every command must give its expected result. Then re-run T026's indexed-set check using the exclusion lists read from the committed `context7.json` (`jq -r '.excludeFolders[], .excludeFiles[]' context7.json`). The result must equal T026's set exactly, which confirms the contract and the file did not drift apart.
-- [ ] T035 Open a PR from `008-context7-readiness` to `main` with a summary, the T011 validation output, and the T033 empty diffs. Merge after review (the maintainer merges).
+- [X] T032 Run the full local gates from quickstart §A: `task ci` (now including `public-hygiene`), `task verify-facade`, `task verify-sdk`, `go test ./... -count=1` (not `-short`, so the CLI docs test runs). All must pass with zero warnings.
+- [X] T033 Check FR-021: run `go doc -all ./pkg/cipher | diff /tmp/facade-before.txt -` and `go doc -all ./pkg/cipherports | diff /tmp/ports-before.txt -`. Both must be empty.
+- [X] T034 Run the quickstart §B content checks. Every command must give its expected result. Then re-run T026's indexed-set check using the exclusion lists read from the committed `context7.json` (`jq -r '.excludeFolders[], .excludeFiles[]' context7.json`). The result must equal T026's set exactly, which confirms the contract and the file did not drift apart.
+- [X] T035 Open a PR from `008-context7-readiness` to `main` with a summary, the T011 validation output, and the T033 empty diffs. Merge after review (the maintainer merges).
 - [ ] T036 MANUAL: tag `v0.5.2` on the merged `main` and push it. Confirm `release.yml` goes green, and that the `context7-refresh` run succeeds with the "not set" notice.
 - [ ] T037 MANUAL: submit `https://github.com/madstone-tech/cipher-core` at context7.com/add-library (GitHub tab), and wait for indexing.
 - [ ] T038 MANUAL: from the Context7 dashboard, copy the team public key and the API key. Add the repository secret `CONTEXT7_API_KEY` in GitHub → Settings → Secrets and variables → Actions.
@@ -342,8 +342,8 @@ SC-001–SC-007). Needs Phases 3–7.
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T044 [P] Read `docs/sdk-guide.md`, `docs/cli.md` and `docs/mcp.md` once more for FR-009: every code block has a heading and a prose sentence before it. Make sure no snippet uses `internal/` imports, none passes a secret as a CLI argument, and no snippet holds a mnemonic, passphrase or key literal (secrets come from files, the environment, or values made outside the snippet region). Also confirm no guide section documents API that is not in a released tag, unless it is under an `Unreleased` heading (FR-004).
-- [ ] T045 [P] Confirm `docs/format-spec.md` and `docs/ckd-protocol.md` link to the new guides where the topics meet (exit codes, recipient lookup). Add cross-links only, and make no semantic edits to `format-spec.md` (Principle III).
+- [X] T044 [P] Read `docs/sdk-guide.md`, `docs/cli.md` and `docs/mcp.md` once more for FR-009: every code block has a heading and a prose sentence before it. Make sure no snippet uses `internal/` imports, none passes a secret as a CLI argument, and no snippet holds a mnemonic, passphrase or key literal (secrets come from files, the environment, or values made outside the snippet region). Also confirm no guide section documents API that is not in a released tag, unless it is under an `Unreleased` heading (FR-004).
+- [X] T045 [P] Confirm `docs/format-spec.md` and `docs/ckd-protocol.md` link to the new guides where the topics meet (exit codes, recipient lookup). Add cross-links only, and make no semantic edits to `format-spec.md` (Principle III).
 - [ ] T046 Close out:
   - mark every task done in this file;
   - update `specs/008-context7-readiness/checklists/requirements.md` notes with the outcome and a link to `verification.md`;

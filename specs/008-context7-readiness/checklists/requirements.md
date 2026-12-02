@@ -39,3 +39,9 @@
   repository, which conflicts with the constitution rule "Public files MUST NOT
   contain private-repository references". So FR-014 requires removing the file from the tree, not
   just excluding it from the index.
+- Implemented 2026-12-01 on branch `008-context7-readiness` (PR #10): `context7.json`, the
+  SDK/CLI/MCP guides with guard tests, the public-hygiene CI gate, and the refresh workflow.
+  `task ci`, `go test ./...`, `task verify-facade`, `task verify-sdk` and the quickstart §B
+  content checks pass. The `pkg/cipher` and `pkg/cipherports` facade diffs are empty.
+- Pending after merge and first index: tag `v0.5.2`, submit and claim the library, add
+  `url`/`public_key`, then record the outcome in [verification.md](../verification.md) (T043).
