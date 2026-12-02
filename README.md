@@ -118,6 +118,80 @@ The SDK surface is `pkg/cipher` (`cipher.NewLocal`, `cipher.New`, `Client.Encryp
 `Client.DecryptStream`). Use `Config{DBPath: cipher.InMemory}` to encrypt to a public key without a
 key database on disk. Port interfaces for wiring consuming apps are in `pkg/cipherports`.
 
+A complete round trip (in-memory key database, default key, stream
+encrypt/decrypt):
+
+```go
+package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/madstone-tech/cipher-core/pkg/cipher"
+)
+
+func main() {
+	ctx := context.Background()
+
+	client, err := cipher.New(cipher.Config{DBPath: cipher.InMemory})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := client.Close(); err != nil {
+			log.Fatal(err)
+		}
+	}()
+
+	dir, err := os.MkdirTemp("", "cipher-stream-*")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			log.Fatal(err)
+		}
+	}()
+	seed := filepath.Join(dir, "seed.txt")
+	if err := os.WriteFile(seed, []byte("seed"), 0o600); err != nil {
+		log.Fatal(err)
+	}
+	// Encrypt with no intent creates the default key and returns its
+	// recovery phrase; EncryptStream cannot create one.
+	if _, err := client.Encrypt(ctx, cipher.EncryptInput{
+		FilePath:      seed,
+		KeyPassphrase: "default-key-passphrase",
+		OutputPath:    filepath.Join(dir, "seed.txt.mdstn"),
+	}); err != nil {
+		log.Fatal(err)
+	}
+
+	var sealed bytes.Buffer
+	if err := client.EncryptStream(ctx, strings.NewReader("streamed secret"), &sealed, cipher.EncryptStreamInput{
+		KeyPassphrase: "default-key-passphrase",
+	}); err != nil {
+		log.Fatal(err)
+	}
+
+	var opened bytes.Buffer
+	if _, err := client.DecryptStream(ctx, &sealed, &opened, cipher.DecryptStreamInput{
+		RecoveryPassphrase: "default-key-passphrase",
+	}); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(opened.String())
+}
+```
+
+The [SDK guide](docs/sdk-guide.md) covers the other tasks: keyless encryption
+to a public key, key recovery, directory lookups and error classes.
+
 ## Build & test
 
 ```sh
