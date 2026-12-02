@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.5.2 (2026-12-01)
+
+### Added
+
+- Consumer guides: `docs/sdk-guide.md`, `docs/cli.md` and `docs/mcp.md`. Each is
+  guarded by a test (`TestDocsExamples`, `TestDocsCLI`, `TestDocsTools`) that
+  fails when the code and the docs drift apart.
+- `context7.json` so Context7 indexes only the consumer documentation, with
+  agent rules for the SDK, the CLI exit codes and the MCP server.
+- `.github/workflows/context7-refresh.yml`: the tag-triggered Context7 refresh,
+  with a no-op notice when the API key secret is not set.
+- `task public-hygiene`: CI fails if any tracked file names a private
+  repository. `specs/` is public and covered.
+
+### Changed
+
+- README: the public packages (`pkg/cipher`, `pkg/cipherports`) are listed
+  first, the internal packages are marked as architecture, and the SDK section
+  shows a complete encrypt/decrypt example.
+- `docs/ckd-protocol.md` now describes the client-visible directory behaviour:
+  public lookup, publish with a token, rotation with proof of possession,
+  signed responses, and the exit-5/exit-6 error classes.
+
+### Removed
+
+- The internal key-directory PRD is removed from `docs/`. Its consumer-facing
+  content moved to `docs/ckd-protocol.md`.
+
+No public API changes.
 ## v0.5.1 (2026-11-29)
 
 ### Added

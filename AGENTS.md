@@ -25,6 +25,7 @@ task fmt               # gofumpt -w .
 task vet               # go vet ./...
 task ci                # fmt + lint + vet + test + build
 task fork-boundary     # boundary gate (core imports nothing app-side)
+task public-hygiene    # fail on private-repository references in public files
 ```
 
 ## Architecture (Clean / "Loko" pattern)
@@ -74,3 +75,28 @@ Non-negotiables:
   `CIPHER_REGENERATE_VECTORS=1 go test -run TestGenerateVectors ./internal/adapters/crypto/`.
   The generator is append-only (existing fixtures stay byte-identical). Treat any addition as a
   format-governance event (spec update + byte-exactness re-verification).
+- SDK, CLI and MCP guides in `docs/` are test-guarded: `TestDocsExamples`, `TestDocsCLI` and
+  `TestDocsTools` fail when a doc drifts from the code. Update the `Example*` function, the CLI
+  marker block or the MCP tool table in the same change as the doc. A doc snippet is never
+  truer than the code it documents.
+- Context7 indexes `main`: a guide may document only API in a released tag. Mark anything
+  unreleased with an `Unreleased` heading until its tag ships. This applies to `docs/` and
+  `context7.json` rules.
+- Never name a private repository in a public file, `specs/` included. `task public-hygiene`
+  scans every tracked file.
+
+## `specs/` is public
+
+Context7 exclusions do not change visibility: everything under `specs/` is in the public
+repository. Two rules apply:
+
+1. **Security fixes:** draft the spec-kit artifacts for an unreleased security fix in the
+   temporary private fork of the draft GitHub Security Advisory, not on a pushed branch of this
+   repository. This matches `SECURITY.md`'s coordinated disclosure: the GHSA publishes on release.
+   Merge the artifacts into `specs/` with, or after, the release that ships the fix. A public spec
+   must never describe an unfixed vulnerability.
+2. **Internal planning:** infrastructure, hosting, vendor, PRD, product and pricing material
+   belongs in the private repository that owns it, not in `specs/`. A spec here may *refer* to
+   such a decision ("the hosted directory signs responses") but must not record it ("runs on
+   Lambda in us-east-1"). `task public-hygiene` catches repository names only, so contributors
+   and reviewers apply this rule by hand.

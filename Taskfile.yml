@@ -155,8 +155,19 @@ tasks:
       - task: security
       - task: build
       - task: fork-boundary
+      - task: public-hygiene
 
   fork-boundary:
     desc: boundary gate (core imports nothing app-side)
     cmds:
       - go test ./internal/ -run TestMirrorBoundary -count=1 -v
+
+  public-hygiene:
+    desc: "Fail if a public file names a private repository (constitution: Security and Platform Constraints)"
+    cmds:
+      - |-
+        if git grep -nI -e 'ckd''-server'; then
+          echo "ERROR: private repository reference in public files (above)"
+          exit 1
+        fi
+        echo "public files clean"
