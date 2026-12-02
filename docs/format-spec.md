@@ -265,6 +265,11 @@ server responses, mapped in `cmd/exit.go`: `ErrKDConflict` (exit 5, binding-stat
 rejection) and `ErrKDIntegrity` (exit 6, response signature/key-id/key-type failure).
 They never apply to container bytes.
 
+The client-facing guides map these classes to the tools: [docs/cli.md](cli.md)
+for the CLI exit-code table, [docs/sdk-guide.md](sdk-guide.md) for the SDK
+sentinels, and [docs/ckd-protocol.md](ckd-protocol.md) for the directory
+exchanges behind exit 5 and exit 6.
+
 **Damaged recipient block (exit 3).** A damaged `wrapped_cek` (or a damaged `ephemeral_pub_key` or `nonce` that still decodes to the right length) cannot be told apart from a block for another key, because blocks name no recipient. When the damaged block is the only block that the local key could open, the result is not a recipient (exit 3), not exit 2.
 
 **Method-3 ambiguity (exit 4).** A wrong password and a damaged header, salt, or header MAC fail the same check. The decryptor reports "wrong file password, or the file is damaged" (exit 4). After the MAC verifies, the password is proven, so a damaged body is always tamper (exit 2).

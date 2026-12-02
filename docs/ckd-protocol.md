@@ -8,6 +8,12 @@ separated — the **future federation** model that is designed but **not yet imp
 The directory binds `email → public key`. Because that binding is the entire value of CKD, the
 security model (now and in the future) is centered on preventing **key poisoning**.
 
+The companion guides describe the client surfaces: [docs/sdk-guide.md](sdk-guide.md)
+for `Client.LookupKey` and the standalone resolver (recipient lookup from Go),
+and [docs/cli.md](cli.md) for `mdstn-cipher lookup`, `keys publish`, and the exit
+codes.
+
+
 ---
 
 ## What CKD is (built today)
