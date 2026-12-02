@@ -139,6 +139,16 @@ signing (`.sigstore.json` bundles), GHCR multi-arch Docker images
 
 Local snapshot (no publish): `task release-snapshot`.
 
+After tagging:
+
+1. Confirm the `context7-refresh` workflow run for the tag succeeded. It is tag-triggered,
+   and it can be dispatched from the Actions tab. Before the `CONTEXT7_API_KEY` repository
+   secret exists, the run prints a "not set" notice and succeeds.
+2. When a minor line is superseded, add its last tag to `previousVersions` in
+   `context7.json` as `{ "tag": "vX.Y.Z" }`, in the next commit. Never list a tag earlier
+   than v0.5.1.
+3. Spot-check one SDK question on Context7 against the new tag.
+
 ## Tag conventions
 
 - Tags are cut **as-needed** when this module's code changes.
