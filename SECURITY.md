@@ -61,12 +61,15 @@ These are documented design decisions, not vulnerabilities (`docs/format-spec.md
 We coordinate with the reporter:
 
 1. We confirm, assess severity (CVSS 3.1 as guidance), and agree a fix plan with you.
-2. Fix target: within **90 days** of your first report for high and critical, sooner for
+2. The fix is developed in the private fork of a draft GitHub Security Advisory. Code, tests and
+   spec-kit notes for it stay private until the fixed version is released, then merge into this
+   repository with the release.
+3. Fix target: within **90 days** of your first report for high and critical, sooner for
    actively exploited issues. If a fix slips, we tell you why and give a new date.
-3. On release: a GitHub Security Advisory (GHSA) names you for credit unless you ask to
+4. On release: a GitHub Security Advisory (GHSA) names you for credit unless you ask to
    stay anonymous, and the `CHANGELOG.md` entry for that version lists the fix. A CVE is
    requested where the issue merits one.
-4. We pre-announce to users who run the fixed version before disclosure when timing allows.
+5. We pre-announce to users who run the fixed version before disclosure when timing allows.
 
 ## Build and verification for reports
 

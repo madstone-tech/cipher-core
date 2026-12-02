@@ -1,7 +1,7 @@
 # Quickstart: validate CKD hosted-directory support
 
-End-to-end validation for feature 007. Run from the repo root. Prerequisite: the ckd-server
-repo exists locally at `../ckd-server`.
+End-to-end validation for feature 007. Run from the repo root. Prerequisite: the private
+directory-service repository exists locally as a sibling checkout.
 
 ## 0. Build and unit gates
 
@@ -24,7 +24,7 @@ task ci && task fork-boundary
 Start the server (its contract is the reference):
 
 ```bash
-cd ../ckd-server
+cd ../<private-directory-service-checkout>
 KD_SIGNING_KEY=$(openssl rand -base64 64) ./dist/bootstrap -local   # :8080
 ```
 

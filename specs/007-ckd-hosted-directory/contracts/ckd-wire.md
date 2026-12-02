@@ -1,8 +1,8 @@
 # Contract: CKD wire & CLI surface (007-ckd-hosted-directory)
 
 The wire contract with keys.mdstn.dev, plus the CLI surface changes. Normative
-references: `docs/ckd-protocol.md` (public), ckd-server
-`specs/001-keys-directory/contracts/api.md` (server). Byte-exact fixture:
+references: `docs/ckd-protocol.md` (public), the private directory-service
+repository's `specs/001-keys-directory/contracts/api.md` (server). Byte-exact fixture:
 `internal/testdata/ckd/lookup.json`.
 
 ## C1. Publish request/response (additive)
@@ -84,9 +84,9 @@ mdstn-cipher keys unpublish --email <email> [--kd-token <token>] [--server-url <
 
 ## C6. Cross-repo fixture test
 
-- `internal/testdata/ckd/lookup.json` == ckd-server
+- `internal/testdata/ckd/lookup.json` == the directory service's
   `test/contract/fixtures/lookup.json`, byte-for-byte (copy step is part of the task; CI has
-  no access to the private repo, so the copy is pinned and reviewed at update time).
+  no access to the private repository, so the copy is pinned and reviewed at update time).
 - Test asserts: decode → exact email, exact key bytes, exact fingerprint hex, exact
   created_at, key_type `x25519`; tampered-single-byte variant fails signature verification;
   known-kid/unknown-kid variants drive rule C3-2.

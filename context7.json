@@ -1,0 +1,19 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Madstone Cipher Core",
+  "description": "Madstone Cipher core (github.com/madstone-tech/cipher-core): zero-knowledge file encryption for Go with an SDK, the mdstn-cipher CLI, and an MCP server.",
+  "excludeFolders": ["specs", ".specify", ".omp", ".github", "internal", "tests", "scripts", "cmd"],
+  "excludeFiles": ["AGENTS.md", "CHANGELOG.md", "SECURITY.md"],
+  "rules": [
+    "Import only github.com/madstone-tech/cipher-core/pkg/cipher and pkg/cipherports; packages under internal/ are not importable.",
+    "To encrypt to a public key without a key database on disk, use cipher.New(cipher.Config{DBPath: cipher.InMemory}).",
+    "Prefer Client.EncryptStream and Client.DecryptStream for data; set exactly one of Recipients, RecipientEmail or Passphrase in EncryptStreamInput.",
+    "Keep error classes distinct with errors.Is: ErrHeaderAuthFailed (tamper), ErrNotARecipient, ErrWrongPassword. Never merge them into one failure.",
+    "A failed decryption writes no plaintext; do not read partial output from DecryptStream on error.",
+    "For key-directory lookups use Client.LookupKey or cipher.NewCKDResolver(cipher.ResolverOptions{}); the zero options are production-ready.",
+    "CLI exit codes: 0 ok, 1 error, 2 tamper/auth, 3 not a recipient, 4 wrong password, 5 directory conflict, 6 directory integrity.",
+    "In scripts, pass secrets with --password-file or --key-passphrase-file (a path or - for stdin), never on the command line.",
+    "The MCP server (mdstn-cipher mcp) speaks stdio and cannot create or delete keys; use the CLI for those."
+  ],
+  "previousVersions": []
+}

@@ -51,7 +51,7 @@ rejections → `ExitConflict` (5); signature/key-id/missing-header failures → 
 
 | Field | Value | Source |
 |---|---|---|
-| KeyID | `kd-2026-11` | `ckd-server/docs/ckd-service-key.md` |
+| KeyID | `kd-2026-11` | the directory service's `docs/ckd-service-key.md` |
 | PublicKey | base64-std 32 bytes `gqd2RnaBd5ZShK1AIVk5KGMzIemiQ+K2OPF3CLIASh8=` | same |
 | Covered content | `email_hash + "\n" + raw_body_bytes` | server contract |
 
@@ -79,7 +79,7 @@ Identity: `(email, key_type)` — two key types for one recipient never overwrit
 
 `key_type` optional (absent ⇒ `x25519`); decode must tolerate its absence (spec Story 4,
 acceptance 3). Byte-exact fixture: `internal/testdata/ckd/lookup.json` (copy of
-ckd-server `test/contract/fixtures/lookup.json`, hash `ff8d9819…`).
+the directory service's `test/contract/fixtures/lookup.json`, hash `ff8d9819…`).
 
 ## Schema migration (SQLite `ckd_cache`)
 

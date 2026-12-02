@@ -21,7 +21,8 @@ import (
 )
 
 // fixtureBytes loads the pinned cross-repo wire fixture (T001/T016):
-// internal/testdata/ckd/lookup.json, byte-identical to the ckd-server copy.
+// internal/testdata/ckd/lookup.json, byte-identical to the directory service's
+// published fixture.
 func fixtureBytes(t *testing.T) []byte {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "testdata", "ckd", "lookup.json"))

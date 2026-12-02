@@ -7,9 +7,9 @@ All Technical-Context and spec unknowns resolved. No `NEEDS CLARIFICATION` remai
 **Decision**: Bearer `kd_token` in `Authorization` header; token supplied via `--kd-token` flag
 (env `KD_TOKEN` as fallback). Flag wins over env. Token never persisted by the client.
 
-**Rationale**: the ckd-server contract (`specs/001-keys-directory/contracts/api.md`) rejects
+**Rationale**: the private directory-service repository's contract
+(`specs/001-keys-directory/contracts/api.md`) rejects
 unauthenticated publishes with `401 {"error":"unauthorized"}`; PRD §4 defines the token flow.
-Env fallback follows the existing `CIPHER_SERVER_URL` pattern in `cmd/keys.go:428`.
 
 **Alternatives considered**:
 - Session auth — rejected: that is the hosted-app model; no accounts exist in the directory flow.
@@ -39,7 +39,7 @@ body shape with the tombstone fingerprint.
 **Decision**: verify `X-Mdstn-Kd-Signature` (base64-std ed25519) over
 `email_hash + "\n" + raw_body_bytes` against the pinned service public key
 `gqd2RnaBd5ZShK1AIVk5KGMzIemiQ+K2OPF3CLIASh8=`, key id `kd-2026-11`
-(`ckd-server/docs/ckd-service-key.md`, verified live 2026-11-24). Key id from
+(the directory service's `docs/ckd-service-key.md`, verified live 2026-11-24). Key id from
 `X-Mdstn-Kd-Keyid` compared constant-time against the pinned id; an unrecognized id is surfaced
 (pin-conflict behavior), the response is NOT accepted. Missing headers → integrity failure.
 
@@ -79,7 +79,7 @@ interface change ships in v0.4.0 with justification.
 
 ## R5. Wire fixture source of truth
 
-**Decision**: copy `ckd-server/test/contract/fixtures/lookup.json` byte-for-byte into
+**Decision**: copy the directory service's `test/contract/fixtures/lookup.json` byte-for-byte into
 `internal/testdata/ckd/lookup.json`; the contract test asserts exact field round-trip against
 it. The doc-draft hash in CONTEXT-LIFT-FROM.md (`5891b5…`) is superseded by the confirmed hash
 `ff8d9819…` (CONTEXT-LIFT-FROM.md note, user-confirmed 2026-11-24). The fixture is normative
@@ -89,8 +89,8 @@ testdata: never hand-edited, per AGENTS.md fixture discipline.
 build time) keeps the public module self-contained and its testdata canonical.
 
 **Alternatives considered**:
-- Git submodule on ckd-server — rejected: ckd-server is private; a public module cannot
-  submodule-pin it, and CI would fail on a public checkout.
+- Git submodule on the private directory-service repository — rejected: it is private; a public
+  module cannot submodule-pin it, and CI would fail on a public checkout.
 - Generate fixture locally — rejected: divergence risk; the server's bytes are the contract.
 
 ## R6. Default server URL & backward compatibility

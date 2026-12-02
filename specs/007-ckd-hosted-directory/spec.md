@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Support the hosted CKD server (madstone-tech/ckd-server, keys.mdstn.dev): token-authenticated publish/unpublish, rotation contract (fingerprint + proof-of-possession, 409 handling), verify lookup-response signatures, honor key_type, protocol doc updates, and a cross-repo contract fixture test. Target release: v0.4.0."
+**Input**: User description: "Support the hosted CKD server (the private directory-service repository, keys.mdstn.dev): token-authenticated publish/unpublish, rotation contract (fingerprint + proof-of-possession, 409 handling), verify lookup-response signatures, honor key_type, protocol doc updates, and a cross-repo contract fixture test. Target release: v0.4.0."
 
 ## User Scenarios & Testing *(mandatory)*
 

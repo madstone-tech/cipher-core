@@ -1,0 +1,29 @@
+name: context7-refresh
+
+# Refresh the Context7 index of this repository after a release. Runs on v*
+# tags and by hand. Never gates release.yml: a Context7 outage must not block a
+# release. When CONTEXT7_API_KEY is not set (a fork, or before the library is
+# claimed) the step prints a notice and succeeds.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refresh Context7 index
+        env:
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
+        run: |
+          if [ -z "${CONTEXT7_API_KEY}" ]; then
+            echo "::notice::CONTEXT7_API_KEY not set; skipping Context7 refresh"
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST https://context7.com/api/v1/refresh \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${CONTEXT7_API_KEY}" \
+            -d '{"libraryName": "/madstone-tech/cipher-core"}'

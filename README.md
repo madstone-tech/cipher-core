@@ -13,22 +13,37 @@ standalone Go module.
 - **Module**: `github.com/madstone-tech/cipher-core`
 - **License**: BSL 1.1 (converts to Apache 2.0 three years after each release) — see [LICENSE](./LICENSE)
 
-## What lives here
+## Packages
 
-| Package | Contents |
-|---|---|
-| `internal/core/entities` | Domain types: `IdentityKey`, `KeyMetadata`, `EncryptedFile`, `RecipientBlock`, sentinels |
-| `internal/core/usecases` | Application logic (encrypt/decrypt/keys/CKD/recovery) + `ports.go` port interfaces |
-| `internal/adapters/crypto` | The crypto engine: X25519/HKDF/AES-256-GCM, the header-AEAD binding, `.mdstn` format codec, fuzz + tamper-matrix tests |
-| `internal/adapters/sqlite` | SQLite repositories (identity keys, CKD cache, recovery, shared-key policies) |
-| `internal/adapters/ckd` | CKD discovery client |
-| `internal/adapters/cli` | File handler (staged writes: random exclusive temp file, published only on success) |
-| `internal/adapters/logging` | `SimpleLogger` |
-| `internal/mcp` | MCP server on stdio (7 tools; no key creation or deletion, no caller-chosen write paths) |
-| `pkg/cipher` | **The public SDK** — `NewLocal`/`New`, `Client`, aliased types |
-| `pkg/cipherports` | Public port interfaces + auth-context types; `PlanFeatureResolver` hook |
-| `cmd/` | The CLI command surface (`mdstn-cipher` entrypoint) |
-| `internal/testdata/` | Canonical format test vectors (`vectors.json` + `.mdstn` fixtures) — normative per `docs/format-spec.md` |
+| Package | Contents | Importable |
+|---|---|---|
+| `pkg/cipher` | **The public SDK** — `NewLocal`/`New`, `Client`, aliased types | yes |
+| `pkg/cipherports` | Public port interfaces + auth-context types; `PlanFeatureResolver` hook | yes |
+| `internal/core/entities` | Domain types: `IdentityKey`, `KeyMetadata`, `EncryptedFile`, `RecipientBlock`, sentinels | no — architecture |
+| `internal/core/usecases` | Application logic (encrypt/decrypt/keys/CKD/recovery) + `ports.go` port interfaces | no — architecture |
+| `internal/adapters/crypto` | The crypto engine: X25519/HKDF/AES-256-GCM, the header-AEAD binding, `.mdstn` format codec, fuzz + tamper-matrix tests | no — architecture |
+| `internal/adapters/sqlite` | SQLite repositories (identity keys, CKD cache, recovery, shared-key policies) | no — architecture |
+| `internal/adapters/ckd` | CKD discovery client | no — architecture |
+| `internal/adapters/cli` | File handler (staged writes: random exclusive temp file, published only on success) | no — architecture |
+| `internal/adapters/logging` | `SimpleLogger` | no — architecture |
+| `internal/mcp` | MCP server on stdio (7 tools; no key creation or deletion, no caller-chosen write paths) | no — architecture |
+| `cmd/` | The CLI command surface (`mdstn-cipher` entrypoint) | no — build the binary |
+| `internal/testdata/` | Canonical format test vectors (`vectors.json` + `.mdstn` fixtures) — normative per `docs/format-spec.md` | no — architecture |
+
+Only `pkg/cipher` and `pkg/cipherports` are importable by other modules. The `internal/` packages
+are the implementation: read them to understand the design, but code against the public surface.
+
+## Documentation
+
+- [SDK guide](./docs/sdk-guide.md) — the 7 SDK tasks, each snippet tied to a
+  compiling example in `pkg/cipher`.
+- [CLI guide](./docs/cli.md) — every command, the exit codes and non-interactive
+  secret handling.
+- [MCP guide](./docs/mcp.md) — start the server, client configuration and the
+  tool list.
+
+This repository is the canonical documentation; docs.mdstn.dev/cipher mirrors
+it.
 
 ## Format
 
@@ -103,6 +118,80 @@ The SDK surface is `pkg/cipher` (`cipher.NewLocal`, `cipher.New`, `Client.Encryp
 `Client.DecryptStream`). Use `Config{DBPath: cipher.InMemory}` to encrypt to a public key without a
 key database on disk. Port interfaces for wiring consuming apps are in `pkg/cipherports`.
 
+A complete round trip (in-memory key database, default key, stream
+encrypt/decrypt):
+
+```go
+package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/madstone-tech/cipher-core/pkg/cipher"
+)
+
+func main() {
+	ctx := context.Background()
+
+	client, err := cipher.New(cipher.Config{DBPath: cipher.InMemory})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := client.Close(); err != nil {
+			log.Fatal(err)
+		}
+	}()
+
+	dir, err := os.MkdirTemp("", "cipher-stream-*")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := os.RemoveAll(dir); err != nil {
+			log.Fatal(err)
+		}
+	}()
+	seed := filepath.Join(dir, "seed.txt")
+	if err := os.WriteFile(seed, []byte("seed"), 0o600); err != nil {
+		log.Fatal(err)
+	}
+	// Encrypt with no intent creates the default key and returns its
+	// recovery phrase; EncryptStream cannot create one.
+	if _, err := client.Encrypt(ctx, cipher.EncryptInput{
+		FilePath:      seed,
+		KeyPassphrase: "default-key-passphrase",
+		OutputPath:    filepath.Join(dir, "seed.txt.mdstn"),
+	}); err != nil {
+		log.Fatal(err)
+	}
+
+	var sealed bytes.Buffer
+	if err := client.EncryptStream(ctx, strings.NewReader("streamed secret"), &sealed, cipher.EncryptStreamInput{
+		KeyPassphrase: "default-key-passphrase",
+	}); err != nil {
+		log.Fatal(err)
+	}
+
+	var opened bytes.Buffer
+	if _, err := client.DecryptStream(ctx, &sealed, &opened, cipher.DecryptStreamInput{
+		RecoveryPassphrase: "default-key-passphrase",
+	}); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(opened.String())
+}
+```
+
+The [SDK guide](docs/sdk-guide.md) covers the other tasks: keyless encryption
+to a public key, key recovery, directory lookups and error classes.
+
 ## Build & test
 
 ```sh
@@ -123,6 +212,16 @@ signing (`.sigstore.json` bundles), GHCR multi-arch Docker images
 (auto-enabled on public repos).
 
 Local snapshot (no publish): `task release-snapshot`.
+
+After tagging:
+
+1. Confirm the `context7-refresh` workflow run for the tag succeeded. It is tag-triggered,
+   and it can be dispatched from the Actions tab. Before the `CONTEXT7_API_KEY` repository
+   secret exists, the run prints a "not set" notice and succeeds.
+2. When a minor line is superseded, add its last tag to `previousVersions` in
+   `context7.json` as `{ "tag": "vX.Y.Z" }`, in the next commit. Never list a tag earlier
+   than v0.5.1.
+3. Spot-check one SDK question on Context7 against the new tag.
 
 ## Tag conventions
 

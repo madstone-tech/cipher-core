@@ -22,7 +22,7 @@ Target release: v0.4.0. No container-format change (Constitution III untouched).
 
 **Storage**: local SQLite key DB + `ckd_cache` table (existing adapter, schema extended, backward compatible); no new storage
 
-**Testing**: `go test ./... -count=1` via `task test`; contract tests against the pinned fixture from `../ckd-server/test/contract/fixtures/`; `task ci` gate (gofumpt + golangci-lint + vet + test + build) and `task fork-boundary`
+**Testing**: `go test ./... -count=1` via `task test`; contract tests against the pinned fixture from the directory service's `test/contract/fixtures/`; `task ci` gate (gofumpt + golangci-lint + vet + test + build) and `task fork-boundary`
 
 **Target Platform**: darwin/arm64 + linux (CLI binary and SDK); CGO-free build
 
@@ -95,7 +95,7 @@ docs/
 └── ckd-protocol.md      # signed responses, rotation fields, service key doc
 
 internal/testdata/
-└── ckd/lookup.json      # byte-exact copy of ckd-server fixture (normative, never hand-edited)
+└── ckd/lookup.json      # byte-exact copy of the directory service's fixture (normative, never hand-edited)
 ```
 
 **Structure Decision**: single-module layout as-is; changes confined to the existing
