@@ -35,11 +35,11 @@ are the implementation: read them to understand the design, but code against the
 
 ## Documentation
 
-- [SDK guide](docs/sdk-guide.md) — the 7 SDK tasks, each snippet tied to a
+- [SDK guide](./docs/sdk-guide.md) — the 7 SDK tasks, each snippet tied to a
   compiling example in `pkg/cipher`.
-- [CLI guide](docs/cli.md) — every command, the exit codes and non-interactive
+- [CLI guide](./docs/cli.md) — every command, the exit codes and non-interactive
   secret handling.
-- [MCP guide](docs/mcp.md) — start the server, client configuration and the
+- [MCP guide](./docs/mcp.md) — start the server, client configuration and the
   tool list.
 
 This repository is the canonical documentation; docs.mdstn.dev/cipher mirrors
