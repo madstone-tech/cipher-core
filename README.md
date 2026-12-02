@@ -13,22 +13,37 @@ standalone Go module.
 - **Module**: `github.com/madstone-tech/cipher-core`
 - **License**: BSL 1.1 (converts to Apache 2.0 three years after each release) — see [LICENSE](./LICENSE)
 
-## What lives here
+## Packages
 
-| Package | Contents |
-|---|---|
-| `internal/core/entities` | Domain types: `IdentityKey`, `KeyMetadata`, `EncryptedFile`, `RecipientBlock`, sentinels |
-| `internal/core/usecases` | Application logic (encrypt/decrypt/keys/CKD/recovery) + `ports.go` port interfaces |
-| `internal/adapters/crypto` | The crypto engine: X25519/HKDF/AES-256-GCM, the header-AEAD binding, `.mdstn` format codec, fuzz + tamper-matrix tests |
-| `internal/adapters/sqlite` | SQLite repositories (identity keys, CKD cache, recovery, shared-key policies) |
-| `internal/adapters/ckd` | CKD discovery client |
-| `internal/adapters/cli` | File handler (staged writes: random exclusive temp file, published only on success) |
-| `internal/adapters/logging` | `SimpleLogger` |
-| `internal/mcp` | MCP server on stdio (7 tools; no key creation or deletion, no caller-chosen write paths) |
-| `pkg/cipher` | **The public SDK** — `NewLocal`/`New`, `Client`, aliased types |
-| `pkg/cipherports` | Public port interfaces + auth-context types; `PlanFeatureResolver` hook |
-| `cmd/` | The CLI command surface (`mdstn-cipher` entrypoint) |
-| `internal/testdata/` | Canonical format test vectors (`vectors.json` + `.mdstn` fixtures) — normative per `docs/format-spec.md` |
+| Package | Contents | Importable |
+|---|---|---|
+| `pkg/cipher` | **The public SDK** — `NewLocal`/`New`, `Client`, aliased types | yes |
+| `pkg/cipherports` | Public port interfaces + auth-context types; `PlanFeatureResolver` hook | yes |
+| `internal/core/entities` | Domain types: `IdentityKey`, `KeyMetadata`, `EncryptedFile`, `RecipientBlock`, sentinels | no — architecture |
+| `internal/core/usecases` | Application logic (encrypt/decrypt/keys/CKD/recovery) + `ports.go` port interfaces | no — architecture |
+| `internal/adapters/crypto` | The crypto engine: X25519/HKDF/AES-256-GCM, the header-AEAD binding, `.mdstn` format codec, fuzz + tamper-matrix tests | no — architecture |
+| `internal/adapters/sqlite` | SQLite repositories (identity keys, CKD cache, recovery, shared-key policies) | no — architecture |
+| `internal/adapters/ckd` | CKD discovery client | no — architecture |
+| `internal/adapters/cli` | File handler (staged writes: random exclusive temp file, published only on success) | no — architecture |
+| `internal/adapters/logging` | `SimpleLogger` | no — architecture |
+| `internal/mcp` | MCP server on stdio (7 tools; no key creation or deletion, no caller-chosen write paths) | no — architecture |
+| `cmd/` | The CLI command surface (`mdstn-cipher` entrypoint) | no — build the binary |
+| `internal/testdata/` | Canonical format test vectors (`vectors.json` + `.mdstn` fixtures) — normative per `docs/format-spec.md` | no — architecture |
+
+Only `pkg/cipher` and `pkg/cipherports` are importable by other modules. The `internal/` packages
+are the implementation: read them to understand the design, but code against the public surface.
+
+## Documentation
+
+- [SDK guide](docs/sdk-guide.md) — the 7 SDK tasks, each snippet tied to a
+  compiling example in `pkg/cipher`.
+- [CLI guide](docs/cli.md) — every command, the exit codes and non-interactive
+  secret handling.
+- [MCP guide](docs/mcp.md) — start the server, client configuration and the
+  tool list.
+
+This repository is the canonical documentation; docs.mdstn.dev/cipher mirrors
+it.
 
 ## Format
 
