@@ -319,7 +319,7 @@ SC-001–SC-007). Needs Phases 3–7.
 - [ ] T036 MANUAL: tag `v0.5.2` on the merged `main` and push it. Confirm `release.yml` goes green, and that the `context7-refresh` run succeeds with the "not set" notice.
 - [ ] T037 MANUAL: submit `https://github.com/madstone-tech/cipher-core` at context7.com/add-library (GitHub tab), and wait for indexing.
 - [ ] T038 MANUAL: from the Context7 dashboard, copy the team public key and the API key. Add the repository secret `CONTEXT7_API_KEY` in GitHub → Settings → Secrets and variables → Actions.
-- [ ] T039 Add `"url": "https://context7.com/madstone-tech/cipher-core"` and `"public_key": "<team public key, maxLength 100>"` to `context7.json` (the schema says `public_key` depends on `url`). Re-run the T011 validation, commit as "chore(context7): claim library ownership", and push to `main` through the normal PR flow.
+- [X] T039 Add `"url": "https://context7.com/madstone-tech/cipher-core"` and `"public_key": "<team public key, maxLength 100>"` to `context7.json` (the schema says `public_key` depends on `url`). Re-run the T011 validation, commit as "chore(context7): claim library ownership", and push to `main` through the normal PR flow.
 - [ ] T040 MANUAL: dispatch `context7-refresh` from the Actions tab and confirm a 2xx response in the log.
 - [ ] T041 Run the quickstart §D checks with the Context7 MCP tools:
   - ranks from `resolve-library-id` for "Madstone Cipher Core", "cipher-core" and "madstone-tech/cipher-core";
