@@ -15,5 +15,7 @@
     "In scripts, pass secrets with --password-file or --key-passphrase-file (a path or - for stdin), never on the command line.",
     "The MCP server (mdstn-cipher mcp) speaks stdio and cannot create or delete keys; use the CLI for those."
   ],
-  "previousVersions": []
+  "previousVersions": [],
+  "url": "https://context7.com/madstone-tech/cipher-core",
+  "public_key": "pk_rTSBinShGRDJogyhauf9L"
 }
